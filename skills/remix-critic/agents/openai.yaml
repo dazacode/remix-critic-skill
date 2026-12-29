@@ -1,0 +1,4 @@
+interface:
+  display_name: "Remix Critic"
+  short_description: "Make remixes and require an independent listening pass"
+  default_prompt: "Use $remix-critic to remix my supplied audio, build a new beat, and have an independent critic hear the export before delivery."

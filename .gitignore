@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.mp4
+*.hemo
+private-key.json

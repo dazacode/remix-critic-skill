@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Prepare a local listening record, verify it, or level-match a blind pair."""
+
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def label(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def digest(path):
+    result = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            result.update(block)
+    return result.hexdigest()
+
+
+def run(*args):
+    process = subprocess.run(args, capture_output=True, text=True)
+    require(process.returncode == 0, process.stderr[-800:] or "Audio command failed")
+    return process
+
+
+def local_input(path):
+    require(path.is_file(), "Expected a local audio file")
+    return ["-protocol_whitelist", "file", "-i", str(path.resolve())]
+
+
+def measure(path):
+    source = local_input(path)
+    probe = run("ffprobe", "-v", "error", *source, "-show_entries",
+                "format=duration:stream=codec_type", "-of", "json")
+    info = json.loads(probe.stdout)
+    streams = [s.get("codec_type") for s in info["streams"]]
+    require(streams.count("audio") == 1, "Provide a single audio program")
+    duration = float(info["format"]["duration"])
+    require(math.isfinite(duration) and duration > 0, "Invalid duration")
+    scan = run("ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-xerror",
+               *source, "-map", "0:a:0", "-af", "loudnorm=print_format=json",
+               "-f", "null", "-")
+    summary, _ = json.JSONDecoder().raw_decode(scan.stderr[scan.stderr.rindex("{"):])
+    loudness = float(summary["input_i"])
+    peak = float(summary["input_tp"])
+    require(math.isfinite(peak), "No measurable audio")
+    return {"seconds": duration, "true_peak_dbtp": peak,
+            "integrated_lufs": loudness if math.isfinite(loudness) else None}
+
+
+def prepare(args):
+    names = [name.strip() for name in args.critic]
+    require(all(names) and len(set(names)) == len(names), "Use distinct reviewer IDs")
+    require(label(args.take) and label(args.role), "Specify the take and deliverable")
+    fingerprint = digest(args.audio)
+    measurements = measure(args.audio)
+    require(digest(args.audio) == fingerprint, "Audio changed during scan")
+    record = {"version": 1, "sha256": fingerprint, "take": args.take, "role": args.role,
+              "measurements": measurements, "technical_check": "", "reviewers": names,
+              "reviews": {name: {
+                  "listener_type": "", "independent": False, "heard_in_full": False,
+                  "keep": {"seconds": None, "reason": ""},
+                  "weakest": {"seconds": None, "reason": ""},
+                  "would_replay": None, "blockers": [], "verdict": "HOLD"
+              } for name in names}}
+    with args.record.open("x", encoding="utf-8") as out:
+        json.dump(record, out, indent=2, allow_nan=False)
+        out.write("\n")
+    print("HOLD pending listening review.", measurements)
+
+
+def check(args):
+    data = json.loads(args.record.read_text(encoding="utf-8"))
+    require(data["version"] == 1, "Unknown record version")
+    require(label(args.take) and label(args.role) and
+            (data["take"], data["role"]) == (args.take, args.role), "Wrong take or role")
+    require(digest(args.audio) == data["sha256"], "Audio changed. Start a new round")
+    measured = measure(args.audio)
+    require(measured == data["measurements"], "Measurements changed. Inspect the export")
+    require(measured["true_peak_dbtp"] < 0, "Peak at or above 0 dBTP. Inspect and re-export")
+    require(label(data["technical_check"]), "Missing technical check notes")
+    names, reviews = data["reviewers"], data["reviews"]
+    require(isinstance(names, list) and names and all(map(label, names))
+            and isinstance(reviews, dict) and len(names) == len(reviews)
+            and set(names) == set(reviews), "Missing or duplicate reviewer")
+    for name in names:
+        review = reviews[name]
+        require(review["listener_type"] in ("human", "audio-model")
+                and review["independent"] is True and review["heard_in_full"] is True,
+                f"{name} needs an independent full listen")
+        require(review["verdict"] == "PASS" and review["would_replay"] is True
+                and review["blockers"] == [], f"{name} has not cleared the export")
+        for field in ("keep", "weakest"):
+            note = review[field]
+            time = note["seconds"]
+            require(type(time) in (int, float) and 0 <= time < measured["seconds"]
+                    and label(note["reason"]), f"{name} needs a timed {field} observation")
+    require(digest(args.audio) == data["sha256"], "Audio changed during check")
+    print("PASS record verified", args.take, args.role, data["sha256"])
+
+
+def compare(args):
+    pair = [args.first, args.second]
+    if secrets.randbelow(2):
+        pair.reverse()
+    levels = [measure(path) for path in pair]
+    require(all(item["integrated_lufs"] is not None for item in levels),
+            "Need measurable loudness. Use longer excerpts")
+    target = min(item["integrated_lufs"] - max(0, item["true_peak_dbtp"] + 1)
+                 for item in levels)
+    args.directory.mkdir()
+    key = {}
+    for name, path, item in zip(("A", "B"), pair, levels):
+        gain = target - item["integrated_lufs"]
+        run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n",
+            *local_input(path), "-map", "0:a:0", "-map_metadata", "-1",
+            "-af", f"volume={gain:.5f}dB", "-c:a", "pcm_s24le",
+            str((args.directory / (name + ".wav")).resolve()))
+        key[name] = {"source": str(path.resolve()), "gain_db": round(gain, 5)}
+    (args.directory / "private-key.json").write_text(json.dumps(key, indent=2) + "\n",
+                                                      encoding="utf-8")
+    print("Audition only. Keep private-key.json private. Review the selected export separately.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(required=True)
+    for name, function in (("prepare", prepare), ("check", check)):
+        command = commands.add_parser(name)
+        command.add_argument("audio", type=Path)
+        command.add_argument("record", type=Path)
+        command.add_argument("--take", required=True)
+        command.add_argument("--role", required=True)
+        if name == "prepare":
+            command.add_argument("--critic", action="append", required=True)
+        command.set_defaults(function=function)
+    command = commands.add_parser("compare")
+    command.add_argument("first", type=Path)
+    command.add_argument("second", type=Path)
+    command.add_argument("directory", type=Path)
+    command.set_defaults(function=compare)
+    args = parser.parse_args()
+    try:
+        args.function(args)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as error:
+        sys.exit(f"HOLD — {error}")
+
+
+if __name__ == "__main__":
+    main()
