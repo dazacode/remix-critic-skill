@@ -1,42 +1,94 @@
-# Local review tool
+# Producer checks and listening records
 
-Use Python 3.9+ with FFmpeg and ffprobe on PATH. Run from the skill folder, keeping working files in a private project directory outside the skill. Use trusted, self-contained audio exports. The helper reads one audio stream and runs a full decode. It makes no network requests.
+**HOLD → READY FOR LISTENING → independent decision → delivery check.** Each file goes through this sequence separately. Keep the record, scans and raw replies private. Running these tools never shares anything or gives permission to share.
+
+Use Python 3.9+, FFmpeg and ffprobe on PATH. Run from the skill folder and put private files in a separate work folder. Use trusted local, self-contained exports with one audio stream. Without these tools use a DAW, a decoder and immutable file versions to document the same checks manually. Missing evidence means HOLD.
+
+## Measure without starting a review
+
+For a producer-only diagnosis, use `scan`. It needs no reviewer, writes no record and creates no verdict. Add any applicable measurement options from the table below. An exit code of zero means the measurements ran. Inspect the warnings. The status is always **MEASURED ONLY** on success.
+
+```sh
+python3 scripts/review.py scan /work/test.wav --hemo-listen "$H/.tools/hemo-listen"
+```
+
+## 1. Prepare a private record
+
+```sh
+python3 scripts/review.py prepare /work/mix.wav /work/mix.json \
+  --take night-03 --role master --critic listener1 \
+  --expect 3:33.42 --concern 2:01 "Words disappear on the rise"
+```
+
+Use a new record path. Set the actual take and role, e.g. master, instrumental, preview or encoded-copy. Repeat `--critic` for additional listeners. Omit `--expect` if the intended length is unknown. Otherwise measure from the first decoded sample through the intended tail, within 50 ms. Repeat `--concern TIME "description"` for each reported moment, in seconds or M:SS.s on this file's clock. Omit if there are none. Use [the passage tools](vocal-feedback.md) to match a word across different pickups, edits and exports.
+
+**Hemo example** with the exported song, a saved project and a connected focus report. Replace the paths and numeric piece ID. Use the [Hemo workflow](hemo.md) to make the report and build the tools.
+
+```sh
+python3 scripts/review.py prepare /work/mix.mp3 /work/mp3.json \
+  --take night-03 --role encoded-copy --critic listener1 \
+  --hemo-listen "$H/.tools/hemo-listen" \
+  --project /work/song.hemo --hemo-band "$H/.tools/hemo-band" --piece 500 \
+  --listen /work/focus.json --focus Lead \
+  --concern 2:01 "Check the lead and backing together"
+```
+
+| Option for `prepare` | What it verifies |
+|---|---|
+| `--hemo-listen EXE` | Runs Hemo's strict general review on the delivery. Reads supported PCM WAV/AIFF directly. For encoded copies it temporarily decodes the actual file to float PCM at its own sample rate and channel count. Add `--loop` only for a deliberate loop. |
+| `--project FILE` | Pins the exact saved session and adds a producer reopen check. A fingerprint alone says nothing about the arrangement. |
+| `--hemo-band EXE --piece ID` | Requires both options above and a portable Hemo project. Renders that saved piece with recordings and inspects channels, missing assets and the general review. Diagnose external media separately, then save a complete project. |
+| `--listen REPORT.json` | Binds the raw connected `hemo_listen` result or rendered Check audio report. Save the JSON object without a tool wrapper. Confirm the right session and range yourself. A focus window can be shorter than the master. |
+| `--focus NAME_OR_ID` | Requires a matching `--listen` result with real overlap and stereo, mono and presence measurements. Use a sung section. With a native session check the ID and name must match its channel list. |
+| `--passage FILE` | Binds a `passage.json` from [passage tests](vocal-feedback.md) to the exact export used as its mix. Inspect the marked window, mismatched null, masking, mono or [sidechain](hemo-mixer.md) evidence. Recompute after re-encoding. |
+
+Include applicable checks for work done in Hemo. Use only trusted executables. If a feature is unavailable, verify the equivalent in the editor and document the limitation. Never drop a failing check to clear a file.
+
+## 2. Finish producer work while the file stays on HOLD
+
+A successful `prepare` creates a version 3 record with an empty critic form. It checks a complete decode, frame count, channel levels, estimated true peak and integrated loudness. For stereo it checks a half-sum mono fold. Short clips can lack an integrated reading. There is no loudness target.
+
+A failed command exits nonzero. Investigate the cause. Examples include a decode failure, no signal, nonfinite samples, a peak at or above 0 dBTP, wrong duration, missing assets or a Hemo fix. Repair the cause and prepare fresh files. **Do not edit measured values.**
+
+Fill only these producer fields before listening review. Write specific observations, including locations and the outcome of each test. Blanks, guesses and placeholders are insufficient.
+
+- `technical_check` summarizes the actual render, decoder, levels and remaining limitations.
+- In `checks.timing_and_sources` confirm the take, downbeat, entries, stem integrity and at least one later downbeat. In `routing_and_bypass` name the changed signal path and what the bypass comparison revealed. Test the whole band with sends and sidechain keys alive.
+- In `checks.quiet_and_mono` describe how the soft line, busy section and bass translate. In `decoded_ending` record the last event and tail heard in the decoded file. In `reopened_project`, when present, identify the reopened take and compare entries, routing and ending. Explain extra count-in or tail.
+- In `checks.marked_passage` when present, explain the result at the actual mark. A stronger result elsewhere cannot clear the problem. Keep the original tested track prints and comparison evidence.
+- In each `concerns` entry supply `evidence` for where the problem first appears and `action` for the change or reason to keep the performance. Preserve times and order.
+- For each `scan.warnings` entry write one `dispositions` string in the same order. Replay every flagged section. Inspect a silent channel, a stereo fold loss of 6 dB or more, intervals below −60 dB for at least 350 ms and Hemo findings. A difference over 50 ms between a full project render and the delivery prompts a clock check. Intentional rests need an explanation. Any unresolved defect stays on HOLD even if the meters pass.
+
+Leave `reviews`, roster, scan, candidate and ready fields untouched. Check every listed reviewer will be able to listen independently.
+
+## 3. Verify before sending to a critic
+
+```sh
+python3 scripts/review.py ready /work/mix.wav /work/mix.json --take night-03 --role master
+python3 scripts/review.py ready /work/mix.mp3 /work/mp3.json \
+  --take night-03 --role encoded-copy --project /work/song.hemo --listen /work/focus.json
+```
+
+Repeat `--project`, `--listen` and `--passage` exactly when used at preparation, on both `ready` and `check`. Use the same FFmpeg build. These commands verify file fingerprints, remeasure the export and check the record. They never rerun an executable named in a report. Use a new round after changing audio, project, evidence, roster or engine processing.
+
+Only **READY FOR LISTENING** permits requesting [the critic round](critic.md). Delivery stays on HOLD. Give the authorized listener the verified audio and neutral brief. Keep the record private. Get an unprompted full listen first, then ask for each timed recheck. Do not supply a suggested verdict.
+
+## 4. Verify before delivery
+
+Record real responses only. In each `reviews` entry set `listener_type` to `human` or `audio-model`. Record `independent`, `heard_in_full` and `would_replay` as JSON booleans. For both `keep` and `weakest` record numeric `seconds` and a concrete audible `reason`. Fill every `rechecks[].heard` in order. List remaining objections in `blockers`. Set `verdict` to PASS, REVISE or HOLD. Retain dissent and the original feedback privately.
+
+```sh
+python3 scripts/review.py check /work/mix.wav /work/mix.json --take night-03 --role master
+python3 scripts/review.py check /work/mix.mp3 /work/mp3.json \
+  --take night-03 --role encoded-copy --project /work/song.hemo --listen /work/focus.json
+```
+
+Require a successful check immediately before delivery. Every listed listener must have heard the full file independently, answered all timed questions, chosen replay and passed it with no blockers. Preserve earlier records separately. Version 1 and 2 records can be checked for historical decisions. Prepare a new version 3 record for any new round. These checks detect changes and incomplete records. They cannot authenticate a listener, prove someone heard the audio or judge taste.
 
 ## Optional blind comparison
-
-Use comparable excerpts or two complete takes. Supply a new output directory.
 
 ```sh
 python3 scripts/review.py compare /work/first.wav /work/second.wav /work/pair
 ```
 
-The helper randomizes A and B and applies a constant gain reduction to match estimated integrated loudness with headroom. It writes 24-bit WAV listening copies. Give the authorized listener just A.wav and B.wav. The private key contains local paths. The comparison helps select a take. Review the actual deliverable next.
-
-## Localize a complaint
-
-Use [vocal feedback and renderer checks](vocal-feedback.md) for `scripts/passage.py`, an optional comparison of the same phrase in different files, and `scripts/vowel.py`, an optional edit to a lossless lead. Neither creates a listening approval.
-
-## Record and verify one deliverable
-
-```sh
-python3 scripts/review.py prepare /work/mix.wav /work/mix.json --take night-03 --role master --critic listener1
-```
-
-Repeat `--critic` for each additional listener. Choose a new record for every export. Use distinct roles such as master, instrumental, preview or encoded-copy. The initial status is HOLD. Keep the hash, measurements, IDs and reviewer list intact.
-
-For feedback about a specific moment, add one or more `--concern TIME "description"` arguments to **prepare**. Use seconds or M:SS.s on this deliverable’s clock. For example, use `--concern 2:01 "The lead gets hard to follow"` on a song long enough to contain that time. Map it again for a project print that includes a pickup.
-
-These records use version 2. In each `concerns` entry record `evidence` for where the issue first appears and `action` for the edit or reason for keeping the performance. After the independent full listen, fill the corresponding `rechecks[].heard` with each reviewer’s specific follow-up. Preserve order and seconds. An unanswered item holds the record. Ordinary version 1 records still work.
-
-1. Follow [the critic round](critic.md). Record actual responses only. Do not prefill approvals. Keep the raw feedback privately.
-2. In the JSON, fill `technical_check` with what you verified for this file, including its identity, decoding, edits, silence, peaks, mono and ending. The scan estimates true peak and integrated loudness. The helper conservatively holds peaks at or above 0 dBTP. There is no target loudness. Very short clips may have no integrated reading.
-3. For each named critic set `listener_type` to `human` or `audio-model`. Record `independent`, `heard_in_full` and `would_replay` as JSON booleans. In both `keep` and `weakest`, enter numeric `seconds` from the start of the file and a concrete audible `reason`. List unresolved objections in `blockers`. Set `verdict` to PASS, REVISE or HOLD. Keep any new reviewer in both the roster and reviews.
-4. Run the check against the intended file, take and role immediately before handing it over.
-
-```sh
-python3 scripts/review.py check /work/mix.wav /work/mix.json --take night-03 --role master
-```
-
-A failed check exits nonzero. Resolve the reported issue. Any audio change needs a fresh record and listening round. Use the same FFmpeg build for both scans. The tool checks file identity and recorded decisions. It cannot authenticate a listener, judge taste, identify a mislabeled session by ear or prevent someone bypassing the workflow.
-
-Without the helper, record the same information against an immutable file version, verify the export in your DAW or playback tool and apply the same listening rules. If the audio or its identity cannot be verified, keep the result on HOLD.
+Use comparable excerpts or complete takes and a new directory. This creates randomized 24-bit `A.wav` and `B.wav` copies matched by constant attenuation with headroom. Keep `private-key.json` private. Run producer checks and `ready` on **both listening copies** before sharing them with an authorized reviewer. Listen in both orders. A preference chooses a direction. The selected deliverable still needs its own full review.

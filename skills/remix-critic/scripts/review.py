@@ -37,6 +37,7 @@ def seconds(text):
 
 
 def digest(path):
+    require(path.is_file(), f"Expected a regular local file at {path}")
     result = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
@@ -51,7 +52,7 @@ def run(*args):
 
 
 def local_input(path):
-    require(path.is_file(), "Expected a local audio file")
+    require(path.is_file(), f"Expected a local audio file at {path}")
     return ["-protocol_whitelist", "file", "-i", str(path.resolve())]
 
 
@@ -75,42 +76,67 @@ def measure(path):
             "integrated_lufs": loudness if math.isfinite(loudness) else None}
 
 
+def pending(concerns):
+    return {"listener_type": "", "independent": False, "heard_in_full": False,
+            "keep": {"seconds": None, "reason": ""},
+            "weakest": {"seconds": None, "reason": ""},
+            "would_replay": None, "blockers": [], "verdict": "HOLD",
+            "rechecks": [{"seconds": x["seconds"], "heard": ""} for x in concerns]}
+
+
+def examine(args):
+    import preflight
+    fingerprint = digest(args.audio)
+    measurements = measure(args.audio)
+    scan = preflight.scan(args, measurements)
+    require(digest(args.audio) == fingerprint, "Audio changed during scan")
+    return fingerprint, measurements, scan
+
+
+def scan_only(args):
+    fingerprint, measurements, scan = examine(args)
+    print(json.dumps({"status": "MEASURED ONLY", "sha256": fingerprint,
+                      "measurements": measurements, "scan": scan}, indent=2, allow_nan=False))
+
+
 def prepare(args):
+    import preflight
     names = [name.strip() for name in args.critic]
     require(all(names) and len(set(names)) == len(names), "Use distinct reviewer IDs")
     require(label(args.take) and label(args.role), "Specify the take and deliverable")
-    fingerprint = digest(args.audio)
-    measurements = measure(args.audio)
-    require(digest(args.audio) == fingerprint, "Audio changed during scan")
-    record = {"version": 1, "sha256": fingerprint, "take": args.take, "role": args.role,
+    fingerprint, measurements, scan = examine(args)
+    concerns = []
+    for at, problem in args.concern or []:
+        stamp = seconds(at)
+        require(stamp < scan["decoded"]["seconds"] and label(problem),
+                "Each concern needs a valid decoded time and a description")
+        concerns.append({"seconds": stamp, "reported": problem, "evidence": "", "action": ""})
+    record = {"version": 3, "sha256": fingerprint, "take": args.take, "role": args.role,
               "measurements": measurements, "technical_check": "", "reviewers": names,
-              "reviews": {name: {
-                  "listener_type": "", "independent": False, "heard_in_full": False,
-                  "keep": {"seconds": None, "reason": ""},
-                  "weakest": {"seconds": None, "reason": ""},
-                  "would_replay": None, "blockers": [], "verdict": "HOLD"
-              } for name in names}}
-    if args.concern:
-        record["version"] = 2
-        record["concerns"] = []
-        for at, problem in args.concern:
-            stamp = seconds(at)
-            require(stamp < measurements["seconds"] and label(problem),
-                    "Each concern needs a valid file time and a description")
-            record["concerns"].append({"seconds": stamp, "reported": problem,
-                                       "evidence": "", "action": ""})
-        for review in record["reviews"].values():
-            review["rechecks"] = [{"seconds": x["seconds"], "heard": ""} for x in record["concerns"]]
+              "reviews": {name: pending(concerns) for name in names}, "concerns": concerns,
+              "scan": scan, "checks": {name: "" for name in preflight.tasks(scan)},
+              "dispositions": ["" for _ in scan["warnings"]], "ready": None}
+    record["candidate"] = preflight.seal(record)
     with args.record.open("x", encoding="utf-8") as out:
         json.dump(record, out, indent=2, allow_nan=False)
         out.write("\n")
-    print("HOLD pending listening review.", measurements)
+    print("HOLD. Complete the producer checks, then run ready before the critic round.", measurements)
+    for n, note in enumerate(scan["warnings"], 1):
+        print(f"{n}. {note}")
 
 
 def check(args):
-    data = json.loads(args.record.read_text(encoding="utf-8"))
-    require(data["version"] in (1, 2), "Unknown record version")
-    require((data["version"] == 2) == ("concerns" in data), "Missing or unexpected concern list")
+    import preflight
+    require(args.record.is_file(), "Expected an existing local record")
+    original = args.record.read_bytes()
+    data = json.loads(original.decode("utf-8"))
+    version = data["version"]
+    require(type(version) is int and version in (1, 2, 3), "Unknown record version")
+    require((version >= 2) == ("concerns" in data), "Missing or unexpected concern list")
+    if version < 3:
+        require(not args.before and not args.listen and not args.project and not args.passage and
+                not any(k in data for k in ("scan", "candidate", "ready", "checks", "dispositions")),
+                "Prepare a new record before a new listening round")
     require(label(args.take) and label(args.role) and
             (data["take"], data["role"]) == (args.take, args.role), "Wrong take or role")
     require(digest(args.audio) == data["sha256"], "Audio changed. Start a new round")
@@ -119,17 +145,29 @@ def check(args):
     require(measured["true_peak_dbtp"] < 0, "Peak at or above 0 dBTP. Inspect and re-export")
     require(label(data["technical_check"]), "Missing technical check notes")
     concerns = data.get("concerns", [])
-    require(isinstance(concerns, list) and (data["version"] == 1 or concerns),
+    duration = data["scan"]["decoded"]["seconds"] if version == 3 else measured["seconds"]
+    require(isinstance(concerns, list) and (version != 2 or concerns),
             "The timed concern list is incomplete")
     for issue in concerns:
         stamp = issue["seconds"]
-        require(type(stamp) in (int, float) and 0 <= stamp < measured["seconds"] and
+        require(type(stamp) in (int, float) and 0 <= stamp < duration and
                 all(label(issue[k]) for k in ("reported", "evidence", "action")),
                 "Document the reported moment, evidence and decision")
     names, reviews = data["reviewers"], data["reviews"]
     require(isinstance(names, list) and names and all(map(label, names))
             and isinstance(reviews, dict) and len(names) == len(reviews)
             and set(names) == set(reviews), "Missing or duplicate reviewer")
+    if version == 3:
+        receipt = preflight.verify(data, args)
+        if args.before:
+            require(all(reviews[k] == pending(concerns) for k in names),
+                    "Start over. Producer checks must precede reviewer input")
+            require(data["ready"] in (None, receipt), "Evidence changed. Start a new round")
+            data["ready"] = receipt
+            preflight.save_ready(args.record, original, data)
+            print("READY FOR LISTENING only. Delivery remains HOLD.", args.take, args.role, data["sha256"])
+            return
+        require(data["ready"] == receipt, "Missing or stale producer checks. Run ready before listening")
     for name in names:
         review = reviews[name]
         require(review["listener_type"] in ("human", "audio-model")
@@ -148,9 +186,10 @@ def check(args):
         for field in ("keep", "weakest"):
             note = review[field]
             time = note["seconds"]
-            require(type(time) in (int, float) and 0 <= time < measured["seconds"]
+            require(type(time) in (int, float) and 0 <= time < duration
                     and label(note["reason"]), f"{name} needs a timed {field} observation")
     require(digest(args.audio) == data["sha256"], "Audio changed during check")
+    require(args.record.read_bytes() == original, "Review record changed during check")
     print("PASS record verified", args.take, args.role, data["sha256"])
 
 
@@ -180,12 +219,24 @@ def compare(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
-    for name, function in (("prepare", prepare), ("check", check)):
+    for name, function in (("scan", scan_only), ("prepare", prepare), ("ready", check), ("check", check)):
         command = commands.add_parser(name)
         command.add_argument("audio", type=Path)
-        command.add_argument("record", type=Path)
-        command.add_argument("--take", required=True)
-        command.add_argument("--role", required=True)
+        if name != "scan":
+            command.add_argument("record", type=Path)
+            command.add_argument("--take", required=True)
+            command.add_argument("--role", required=True)
+        command.add_argument("--project", type=Path, help="bind the saved session, repeat at ready and check")
+        command.add_argument("--listen", type=Path, help="bind a Hemo project report, repeat at ready and check")
+        command.add_argument("--passage", type=Path, help="bind passage.json for this export, repeat at ready and check")
+        command.set_defaults(before=name == "ready")
+        if name in ("scan", "prepare"):
+            command.add_argument("--hemo-listen", type=Path, help="trusted local hemo-listen executable")
+            command.add_argument("--hemo-band", type=Path, help="render a portable project with a trusted hemo-band executable")
+            command.add_argument("--piece", type=int, help="numeric piece ID for --hemo-band")
+            command.add_argument("--loop", action="store_true", help="test a deliberate loop seam in Hemo")
+            command.add_argument("--focus", help="expected channel name or ID in --listen")
+            command.add_argument("--expect", type=seconds, help="intended decoded length within 50 ms")
         if name == "prepare":
             command.add_argument("--critic", action="append", required=True)
             command.add_argument("--concern", action="append", nargs=2, metavar=("TIME", "ISSUE"),
@@ -199,7 +250,8 @@ def main():
     args = parser.parse_args()
     try:
         args.function(args)
-    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError, argparse.ArgumentTypeError) as error:
+    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError,
+            subprocess.TimeoutExpired, argparse.ArgumentTypeError) as error:
         sys.exit(f"HOLD — {error}")
 
 

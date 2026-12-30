@@ -1,5 +1,6 @@
 """Exercise the CLI using temporary test signals and synthetic decisions."""
 
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -39,9 +40,13 @@ class ReviewTest(unittest.TestCase):
         self.cli("prepare", *self.options, "--critic", "one", "--critic", "two", *extra)
         return json.loads(self.record.read_text())
 
-    def fixture(self, *extra):
-        data = self.prepare(*extra)
+    def notes(self, data):
         data["technical_check"] = "Synthetic test only"
+        data["checks"] = {k: "Inspected test oscillator" for k in data["checks"]}
+        data["dispositions"] = ["Intentional fixture" for _ in data["scan"]["warnings"]]
+        self.record.write_text(json.dumps(data))
+
+    def sign_fixture(self, data):
         for review in data["reviews"].values():
             review.update(listener_type="human", independent=True, heard_in_full=True,
                           would_replay=True, verdict="PASS",
@@ -49,6 +54,15 @@ class ReviewTest(unittest.TestCase):
                           weakest={"seconds": 1.1, "reason": "test observation B"})
         self.record.write_text(json.dumps(data))
         return data
+
+    def fixture(self, *extra):
+        data = self.prepare(*extra)
+        self.notes(data)
+        for it in data["concerns"]:
+            it.update(evidence="Test oscillator", action="Replaced test ramp")
+        self.record.write_text(json.dumps(data))
+        self.assertIn("READY FOR LISTENING", self.cli("ready", *self.options))
+        return self.sign_fixture(json.loads(self.record.read_text()))
 
     def test_pending_and_overwrite(self):
         self.prepare()
@@ -118,8 +132,197 @@ class ReviewTest(unittest.TestCase):
 
     def test_overloaded_export(self):
         self.signal(self.audio, 15)
-        self.fixture()
+        self.cli("prepare", *self.options, "--critic", "one", ok=False)
+        self.assertFalse(self.record.exists())
+
+    def test_ready_is_private_and_does_not_approve(self):
+        data = self.prepare()
+        self.assertEqual(data["version"], 3)
+        self.cli("ready", *self.options, ok=False)
+        self.notes(data)
+        before = self.record.read_bytes()
+        out = self.cli("ready", *self.options)
+        self.assertIn("READY FOR LISTENING", out)
+        self.assertNotIn("PASS", out)
+        approved = json.loads(self.record.read_text())
+        self.assertTrue(approved["ready"])
+        self.assertEqual(approved["reviews"], data["reviews"])
         self.cli("check", *self.options, ok=False)
+        self.record.write_bytes(before)
+        self.sign_fixture(data)
+        self.cli("ready", *self.options, ok=False)
+        self.cli("check", *self.options, ok=False)
+
+    def test_receipt_pins_metadata_producer_and_concerns(self):
+        data = self.fixture("--concern", "1.1", "Ambiguous attack")
+        for key, value in (("ready", None), ("checks", {}), ("technical_check", "another mix"),
+                           ("reviewers", ["two"]), ("concerns", []), ("version", 2),
+                           ("dispositions", ["obsolete"]), ("candidate", "stale")):
+            with self.subTest(key=key):
+                self.record.write_text(json.dumps({**data, key: value}))
+                self.cli("check", *self.options, ok=False)
+        data["concerns"][0]["evidence"] = "different conclusion"
+        self.record.write_text(json.dumps(data))
+        self.cli("check", *self.options, ok=False)
+
+    def test_missing_assets_wrong_focus_and_report_changes(self):
+        project = self.root / "copy.hemo"
+        report = self.root / "report.json"
+        project.write_bytes(b"metadata binding fixture")
+        args = ["--project", project, "--listen", report]
+        focus = {"name": "Lead", "id": 8, "active_seconds": 1.5, "overlap_seconds": 1.2,
+                 "mono_db": -2, "stereo_db": -3, "presence_db": 1, "issues": []}
+        info = {"whole": {"seconds": 2, "lufs": -18}, "missing": [],
+                "focus": focus, "findings": []}
+        for override in ({"missing": [7]}, {"findings": [{"kind": "wrong", "what": "late"}]},
+                         {"focus": {**focus, "name": "Click"}},
+                         {"focus": {**focus, "overlap_seconds": 0}},
+                         {"focus": {**focus, "presence_db": None}},
+                         {"review": {"status": "clear", "scope": "Incomplete audio and arrangement"}}):
+            report.write_text(json.dumps({**info, **override}))
+            self.cli("prepare", *self.options, "--critic", "one", *args, "--focus", "Lead", ok=False)
+            self.assertFalse(self.record.exists())
+        report.write_text(json.dumps(info))
+        data = self.prepare(*args, "--focus", "Lead")
+        self.notes(data)
+        self.cli("ready", *self.options, ok=False)
+        self.cli("ready", *self.options, *args)
+        self.sign_fixture(json.loads(self.record.read_text()))
+        self.cli("check", *self.options, *args)
+        report.write_text(json.dumps({**info, "missing": [99]}))
+        self.cli("check", *self.options, *args, ok=False)
+        report.write_text(json.dumps(info))
+        project.write_bytes(b"changed")
+        self.cli("check", *self.options, *args, ok=False)
+
+    def test_decoder_holds_on_duration_truncation_and_warns_on_cancellation(self):
+        self.cli("prepare", *self.options, "--critic", "one", "--expect", "2.3", ok=False)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "sine=frequency=440:duration=2",
+                        "-af", "pan=stereo|c0=c0|c1=-1*c0", str(self.audio)], check=True)
+        data = self.prepare("--expect", "2")
+        self.assertIsNone(data["scan"]["decoded"]["mono_loss_db"])
+        self.assertTrue(data["scan"]["warnings"])
+        self.notes(data)
+        data["dispositions"][0] = " "
+        self.record.write_text(json.dumps(data))
+        self.cli("ready", *self.options, ok=False)
+
+    def test_allow_short_audible_clip_without_lufs(self):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "sine=frequency=400:duration=0.2", str(self.audio)], check=True)
+        data = self.prepare("--expect", "0.2")
+        self.assertIsNone(data["measurements"]["integrated_lufs"])
+        self.notes(data)
+        self.cli("ready", *self.options)
+
+    def test_missing_reply_and_gap_require_a_decision(self):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                        "sine=frequency=440:duration=2",
+                        "-af", "volume=enable='between(t,0.5,1.3)':volume=0", str(self.audio)], check=True)
+        data = self.prepare("--concern", "0.7", "Missing note")
+        self.assertEqual(len(data["scan"]["decoded"]["quiet_intervals"]), 1)
+        self.notes(data)
+        self.cli("ready", *self.options, ok=False)
+        data["concerns"][0].update(evidence="planned silence", action="kept")
+        self.record.write_text(json.dumps(data))
+        self.cli("ready", *self.options)
+        data["scan"]["warnings"].clear()
+        self.record.write_text(json.dumps(data))
+        self.cli("ready", *self.options, ok=False)
+
+    def test_old_records_can_be_checked_but_do_not_authorize_a_new_handoff(self):
+        for version in (1, 2):
+            data = self.fixture(*(("--concern", "1", "edge") if version == 2 else ()))
+            for k in ("candidate", "ready", "scan", "dispositions", "checks"):
+                data.pop(k)
+            data["version"] = version
+            if version == 1:
+                del data["concerns"]
+            for entry in data["reviews"].values():
+                if version == 1:
+                    del entry["rechecks"]
+                else:
+                    entry["rechecks"][0]["heard"] = "edge in fixture"
+            self.record.write_text(json.dumps(data))
+            self.cli("check", *self.options)
+            self.cli("ready", *self.options, ok=False)
+            self.record.unlink()
+
+    def test_no_reviewer_or_verdict_for_scan(self):
+        data = json.loads(self.cli("scan", self.audio, "--expect", "2"))
+        self.assertEqual(data["status"], "MEASURED ONLY")
+        self.assertEqual(data["scan"]["decoded"]["seconds"], 2)
+        self.assertTrue({"reviews", "reviewers", "ready", "verdict"}.isdisjoint(data))
+        self.assertFalse(self.record.exists())
+        self.cli("scan", self.audio, "--expect", "32", ok=False)
+
+    def test_passage_binding_checks_file_issues_and_mark(self):
+        path = self.root / "passage.json"
+        args = ["--passage", path]
+        sample = {"stages": {"mix": {"at_seconds": 1, "source_sha256": "wrong"}},
+                  "mix_at_seconds": 1, "null": {"identical_after_gain": False},
+                  "sidechain": {"key_identical": True, "largest_active_dip": {"destination_delta_db": -2},
+                                "recovery_example": {"destination_delta_db": 0},
+                                "marked_window": {"key_active": False, "destination_delta_db": 0}}}
+        path.write_text(json.dumps(sample))
+        self.cli("scan", self.audio, *args, ok=False)
+        sample["stages"]["mix"]["source_sha256"] = hashlib.sha256(self.audio.read_bytes()).hexdigest()
+        path.write_text(json.dumps(sample))
+        data = self.prepare(*args)
+        self.assertIn("marked_passage", data["checks"])
+        self.assertEqual(len(data["dispositions"]), 2)
+        self.notes(data)
+        self.cli("ready", *self.options, ok=False)
+        self.cli("ready", *self.options, *args)
+        self.sign_fixture(json.loads(self.record.read_text()))
+        self.cli("check", *self.options, *args)
+        sample["sidechain"]["key_identical"] = False
+        path.write_text(json.dumps(sample))
+        self.cli("check", *self.options, *args, ok=False)
+        self.cli("scan", self.audio, *args, ok=False)
+
+    def test_project_duration_prompts_clock_check_but_not_a_focus_window(self):
+        path = self.root / "editor.json"
+        scan = ["scan", self.audio, "--listen", path]
+        path.write_text(json.dumps({"review": {"version": 1, "status": "clear",
+            "seconds": 4.2, "issues": [], "scope": "Arrangement and rendered stereo audio"},
+            "arrangement": {"active_channels": 2, "truncated": False}}))
+        self.assertIn("pickup", json.loads(self.cli(*scan))["scan"]["warnings"][0])
+        path.write_text(json.dumps({"whole": {"seconds": 1.2, "lufs": -18},
+                                    "missing": [], "findings": []}))
+        self.assertEqual(json.loads(self.cli(*scan))["scan"]["warnings"], [])
+
+    def test_hemo_advisory_is_not_automatically_ready(self):
+        exe = self.root / "hemo-listen-fixture"
+        def setup(status, issues, code=0, scope="Rendered stereo audio"):
+            value = {"review": {"version": 1, "profile": "general", "seconds": 2,
+                                "status": status, "scope": scope, "issues": issues}}
+            exe.write_text("#!/usr/bin/env python3\nimport sys\n"
+                           "assert sys.argv[1] == 'review' and '--strict' in sys.argv\n"
+                           f"print({json.dumps(value)!r})\nsys.exit({code})\n")
+            exe.chmod(0o755)
+        flags = ["--hemo-listen", exe]
+        for args in [("fix", [{"code": "clipping", "level": "fix"}], 1),
+                     ("clear", [{"code": "missing", "level": "fix"}]),
+                     ("clear", [], 0, "Score"), ("unknown", []), ("clear", [], 2), ("check", [])]:
+            setup(*args)
+            self.cli("prepare", *self.options, "--critic", "one", *flags, ok=False)
+            self.assertFalse(self.record.exists())
+        setup("check", [{"code": "gap", "level": "check", "at": 0.5, "end": 1.2}])
+        data = self.prepare(*flags)
+        self.assertEqual(data["scan"]["hemo"]["status"], "check")
+        self.assertIn("gap", data["scan"]["warnings"][0])
+        self.notes(data)
+        data["dispositions"] = []
+        self.record.write_text(json.dumps(data))
+        self.cli("ready", *self.options, ok=False)
+
+    def test_cloned_levels_but_changed_bytes_hold(self):
+        data = self.prepare()
+        self.notes(data)
+        self.audio.write_bytes(self.audio.read_bytes() + b"trailing")
+        self.cli("ready", *self.options, ok=False)
 
     def test_blind_pair_has_matching_loudness(self):
         other = self.root / "quiet.wav"

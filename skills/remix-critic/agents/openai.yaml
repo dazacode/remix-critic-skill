@@ -1,4 +1,4 @@
 interface:
   display_name: "Remix Critic"
-  short_description: "Remix, diagnose vocal issues and verify the final audio"
-  default_prompt: "Use $remix-critic to revise my supplied mix, check the vocal against the source and backing, and have an independent listener review the final export."
+  short_description: "Use Hemo, test a mix and get independent listening review"
+  default_prompt: "Use $remix-critic to revise my mix, verify the audio and session privately, then have an independent listener review the exact export."

@@ -1,7 +1,9 @@
 ---
 name: remix-critic
-description: Produce or revise a remix, vocal flip, DJ edit, mashup or matching instrumental from supplied audio. Use for buried or harsh vocals, timing and tuning complaints, renderer checks, arrangement, mixing and mastering. Require independent listening before sharing audio.
+description: Produce or revise a remix, vocal flip, DJ edit, mashup or matching instrumental from supplied audio. Use for Hemo Music, audio engine features, generation, routing, sidechains, buried vocals, renderer checks, mixing and mastering. Test the work privately before critics and require independent listening before sharing audio.
 license: MIT
+metadata:
+  version: "1.2.0"
 ---
 
 # Remix Critic
@@ -14,6 +16,10 @@ Make something a listener would play twice. **Keep every bounce private until an
 - Work from supplied or authorized library material. A title or link alone supplies no audio. Ask for the missing recording if needed. Keep reference audio out of the signal path, including muted tracks, exports and sample banks. Compose fresh backing when requested. Never reconstruct missing protected passages.
 - Use the user's DAW or available tools. Determine who can actually hear the audio. Arrange an independent audio-capable reviewer or human within the host's permissions. Keep material local unless the user authorizes sharing. A text-only agent can prepare edits and run checks. It cannot sign off by reading a waveform.
 - If a reviewer is unavailable, do useful local work, report **HOLD** and say what is missing. Do not expose audio, paths, embeds or a public upload as a way around review. Never simulate a critic in the producer's own response.
+
+### If using Hemo
+
+Start with [the Hemo workflow](references/hemo.md). Inspect the available build. Use [orders and note tools](references/hemo-orders.md) for arrangement, performance and automation, and [instruments and effects](references/hemo-mixer.md) for sound design, signal flow and vocal sidechains. Discover the actual names and ranges, rehearse a batch on a copy, read back the result and prove its sound in context. For a capability question, answer from the active engine and state what you tested. A question alone does not authorize a mix change.
 
 ## 2. Turn listener feedback into a test
 
@@ -29,14 +35,20 @@ For a buried lead, test competing instruments, vocal effects and mono cancellati
 4. Make the return earn its place. Change the rhythm, register, instrumentation or vocal response while retaining an audible connection. Audition the transition from several bars earlier. Give the ending an intentional last gesture and enough tail.
 5. Use [production notes](references/production.md) for vocal repairs, related samples, DJ handoffs, original beats, genre blends, mix checks and optional Hemo routing. When revising a chosen take, branch from that session and change only what was requested.
 
-## 4. Listen, repair and re-render
+## 4. Test the work before any critic hears it
 
-- Check the arrangement for missing parts, duplicate attacks, repeated blocks, abrupt cuts and unintended silence. Listen to the lead, beat alone, combined mix, mono fold and quiet playback. Inspect the decoded export for clipping, dropouts, truncated tails and changes after encoding. Resolve audible defects even when all meters look good.
-- Follow [the critic round](references/critic.md) for **every** audio handoff. Give the critic the brief and audio without your preferred answer. Require timestamped evidence, a replay judgment and PASS, REVISE or HOLD. After the unprompted full listen, revisit every reported concern at its mapped time. Check one untouched phrase for collateral damage. Compare revisions fairly. Any unresolved objection blocks handoff. Repair the cause, bounce again and obtain fresh independent review. Stop on a real blocker and report it honestly.
-- Use [the local review tool](references/review-tool.md) when available. Run its check immediately before delivery for each file. Without a shell, keep the same record manually using an immutable attachment or version ID. A mutable filename alone is insufficient. Measurements and a completed form cannot establish that anyone listened.
+**Producer first.** Use the [local review tool](references/review-tool.md) for each file you intend to give a listener, including listening copies. Use `scan` for producer-only diagnostics without a listener or verdict. For a listening candidate, run `prepare`, investigate every warning, record your checks and run `ready`. Keep reviewer fields untouched. A failed or missing check means **HOLD**. Repair and rerender privately. Without scripts, apply the same checks manually against an immutable version and retain the evidence.
 
-## 5. Hand over the approved take
+- Confirm the right take, source permissions, downbeats and intended entries. Check missing parts, repeated blocks, doubled attacks, unintended silence and the ending.
+- Compare the lead, backing and combined mix. Bypass each change in context, with sidechain sources active. Listen quietly and in mono. Decode the actual delivery file from start through tail. Check levels, dropouts, encoding damage and every reported moment.
+- Reopen any saved project separately. Confirm assets, timing, routing, signature transition and ending against the candidate. Explain intentional differences. Correct any mismatch before requesting review.
 
-Reopen the saved project privately. Check the take ID, tempo, entry, signature transition and ending against the approved master. Explain any intentional headroom or mastering difference. If the project plays a different arrangement, fix it and review the new audio. Match every companion to this same take. Keep other versions out of the handoff unless requested.
+## 5. Get an independent decision
+
+Only **READY FOR LISTENING** opens [the critic round](references/critic.md). Keep diagnostics and preferences private. Request a full listen, timestamped evidence, replay judgment and PASS, REVISE or HOLD. Then revisit the reported times and an untouched phrase. A selection between sketches cannot approve a master. An unresolved objection blocks delivery. Change the cause, repeat producer checks on the new export and obtain fresh independent review.
+
+## 6. Hand over the approved take
+
+Run `check` immediately before delivery for each exact file. Confirm that the reviewed project, take, role and bytes still match. Keep other versions out of the handoff unless requested. No meter, test suite or form proves someone listened.
 
 Lead with the selected audio in the requested format. Briefly state what changed, one moment to hear, what the critic actually heard and any remaining limitation. Distinguish sampled material from new parts. Include an editable session when requested. Verify links and file identities. Publishing, messaging and changing repository visibility require their own authorization.

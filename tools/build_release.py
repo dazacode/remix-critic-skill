@@ -8,9 +8,11 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "remix-critic"
 GUIDES = ["SKILL.md", "references/production.md", "references/vocal-feedback.md",
-          "references/critic.md", "references/review-tool.md"]
+          "references/critic.md", "references/review-tool.md", "references/hemo.md",
+          "references/hemo-orders.md", "references/hemo-mixer.md"]
 FILES = GUIDES + ["agents/openai.yaml", "scripts/review.py", "scripts/passage.py",
-                  "scripts/vowel.py"]
+                  "scripts/vowel.py", "scripts/preflight.py", "scripts/hemo.mjs",
+                  "scripts/engine-check.mjs"]
 
 
 def standalone():
@@ -28,7 +30,7 @@ def standalone():
         if path == "SKILL.md":
             text = text.replace("# Remix Critic\n", """# Remix Critic
 
-This standalone guide works without local scripts. Where a step mentions a tool, use the equivalent checks in the available editor or DAW. The optional Python helpers are in the [skill ZIP](https://github.com/dazacode/remix-critic-skill/releases/latest/download/remix-critic.zip).
+This standalone guide works without local scripts. Where a step mentions a tool, use the equivalent checks in the available editor or DAW. The optional Python and Node helpers are in the [skill ZIP](https://github.com/dazacode/remix-critic-skill/releases/latest/download/remix-critic.zip).
 """, 1)
         result.append(text)
     result.append("# License\n\n" + (ROOT / "LICENSE").read_text(encoding="utf-8").strip())
@@ -46,7 +48,9 @@ def build(folder):
                 raise ValueError(f"Missing release file {name}")
             info = ZipInfo("remix-critic/" + name)
             info.create_system = 3
-            info.external_attr = (0o100755 if name.endswith(".py") else 0o100644) << 16
+            executable = name in ("scripts/hemo.mjs", "scripts/review.py", "scripts/passage.py",
+                                  "scripts/vowel.py")
+            info.external_attr = (0o100755 if executable else 0o100644) << 16
             archive.writestr(info, source.read_bytes(), compress_type=ZIP_DEFLATED)
 
 

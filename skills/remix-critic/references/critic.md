@@ -2,6 +2,10 @@
 
 Use a fresh listener who did not produce the take. This can be another audio-capable agent with an independent context, or an authorized human reviewer. A producer's self-check is useful before the round. It cannot replace the listener. If the host restricts delegation or external transfers, respect that boundary.
 
+## Before requesting a listen
+
+Require [producer readiness](review-tool.md) for the exact listening files first. Keep a local record for each, including both sides of a comparison. Verify each hash or immutable version against that record. Stop if any file is on HOLD, an edit is untested or the producer has filled in a verdict. Send only the approved listening inputs and neutral brief through an authorized channel. Never forward session logs, local paths, the private key or a suggested answer.
+
 ## Give the listener a fair test
 
 Send a neutral brief with the intended feeling, constraints, allowed source roles and exact candidate identifier. Supply audio via an authorized channel. Leave out production effort, file rankings, scores and previous verdicts. Keep a private key for unlabeled A/B takes. Match playback loudness by turning the louder one down. Compare corresponding phrases and swap playback order. A winner can still need revision.

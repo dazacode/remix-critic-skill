@@ -1,6 +1,6 @@
 # Remix Critic
 
-An agent skill for turning supplied audio into a remix, mashup, DJ edit or matching instrumental. **An independent listener must hear and approve the exact export before the agent shares it.** A clean meter reading cannot clear a track.
+An agent skill for turning supplied audio into a remix, mashup, DJ edit or matching instrumental. **An independent listener must hear and approve the exact export before the agent shares it.** The producer checks the session and decoded file before requesting that listen.
 
 ## Use it
 
@@ -10,7 +10,7 @@ With a compatible skills client, install from GitHub.
 npx skills add dazacode/remix-critic-skill
 ```
 
-For manual installation, copy [skills/remix-critic](skills/remix-critic) into your agent's skills directory. For a chat model, attach [the single Markdown guide](https://github.com/dazacode/remix-critic-skill/releases/latest/download/remix-critic.md) as instructions along with the material you want to edit. The [skill ZIP](https://github.com/dazacode/remix-critic-skill/releases/latest/download/remix-critic.zip) includes the optional Python tools.
+For manual installation, copy [skills/remix-critic](skills/remix-critic) into your agent's skills directory. For a chat model, attach [the single Markdown guide](https://github.com/dazacode/remix-critic-skill/releases/latest/download/remix-critic.md) as instructions along with the material you want to edit. The [skill ZIP](https://github.com/dazacode/remix-critic-skill/releases/latest/download/remix-critic.zip) includes the optional Python and Node tools.
 
 Try this prompt with two files you can use.
 
@@ -18,14 +18,33 @@ Try this prompt with two files you can use.
 
 The guide is plain Markdown. Rendering requires a DAW or audio tools. Review requires a separate human listener or audio-capable model with permission to hear the material. A text-only model can plan, edit with tools and interpret feedback. If nobody can listen independently, the delivery stays on **HOLD**.
 
-## What happens before delivery
+## Before a critic hears anything
 
-1. **Produce.** Separate source and benchmark, audition the stems, map the groove and build an original backing. Check the vocal, instrumental and full mix individually.
-2. **Challenge.** Compare alternatives at matched volume. Ask a fresh listener where attention drops, which moment must survive the next edit and whether they would replay it.
-3. **Repair.** Fix specific moments. A doubled consonant can sound like a late snare. A thin hook may need a longer vowel instead of another synth. Recheck the full export after changes.
-4. **Verify.** Match the master, instrumental and session to the chosen version. Each audio file needs its own approval. A reviewer can request changes or withhold judgment.
+1. **Make and test a private copy.** Verify the sources, timing, edits, effects, bypass, mono playback and ending. Reopen the session and check the actual exported file.
+2. **Resolve the findings.** `review.py scan` measures without a reviewer. For a review candidate `prepare` creates a private record on HOLD. Record the producer observations and address each warning, then run `ready`. Leave every critic field untouched.
+3. **Ask for an independent listen.** Only READY FOR LISTENING opens that round. Withhold your preferred answer and the measurements. Request a full listen, timestamped feedback and a replay decision. Revisit each reported word after the unprompted listen.
+4. **Check before delivery.** Require every named critic to clear the exact export and run `check` again. Any change to the audio needs new producer checks and fresh listening. A clean meter or a filled form cannot establish that anyone heard the music.
 
-Start with [SKILL.md](skills/remix-critic/SKILL.md), then see the [production notes](skills/remix-critic/references/production.md) and [critic prompt](skills/remix-critic/references/critic.md).
+See [SKILL.md](skills/remix-critic/SKILL.md), [producer checks](skills/remix-critic/references/review-tool.md) and the [critic prompt](skills/remix-critic/references/critic.md).
+
+## Working with Hemo
+
+The [Hemo workflow](skills/remix-critic/references/hemo.md) maps recording, splitting, sampler and DJ work, sequencing, sound design, mixing, transfers and export to the editor, agent tools and offline checks. The [order index](skills/remix-critic/references/hemo-orders.md) includes all 51 editing orders and 22 note tools from the tested build. The [mixer guide](skills/remix-critic/references/hemo-mixer.md) covers 17 instrument engines, 38 effects and a vocal-keyed compressor test.
+
+With Node 20+ and a trusted, built Hemo source checkout, run these from `skills/remix-critic`. The helper imports code from that checkout. Hemo, third-party plug-ins, models, samples and recordings are separate from this skill.
+
+```sh
+H=/absolute/path/to/hemo
+node scripts/hemo.mjs "$H" catalog
+node scripts/hemo.mjs "$H" verify
+node scripts/hemo.mjs "$H" verify-library
+node scripts/hemo.mjs "$H" inspect /work/copied-session.hemo 500
+node scripts/hemo.mjs "$H" rehearse /work/request.json /work/copied-session.hemo
+```
+
+Replace paths and IDs with real local values. Rehearsal runs in memory. An explicit `--test-copy NEW_FILE` writes a separate project for offline rendering. Check adjustments and refusals, the new note values and the actual detector. When investigating a sidechain, compare full-band Tracks exports via `passage.py --sidechain`. A solo can remove the key. Verify the specific word and the release in the final mix.
+
+The engine tests use test signals and temporary state. Library checks confirm selection and editable pattern generation. They cannot establish how every preset sounds, which optional models are present or how a physical device behaves. With just a connected editor, use the same guide to discover available features and verify the session in the editor.
 
 ## When feedback points to one line
 
@@ -39,9 +58,9 @@ The [review tool](skills/remix-critic/references/review-tool.md) uses Python 3.9
 
 - `scripts/passage.py` takes independently marked times, makes private listening excerpts and compares overlapping lead and backing levels. It can subtract two aligned lossless prints at the same stage. It uses Python, FFmpeg and ffprobe.
 - `scripts/vowel.py` can round a hand-marked transition on a copy of a lead stem without changing its length. It uses NumPy, SciPy and SoundFile in a compatible Python environment.
-- `scripts/review.py prepare --concern` ties a report to a time in that file. Each reviewer must revisit the moment before `check` will clear that record. Earlier records stay readable.
+- `scripts/review.py prepare --concern` ties feedback to a time on the decoded clock. Optional `--hemo-listen` and `--hemo-band` run distinct file and project checks. Bind the actual session, a connected report and a passage test with `--project`, `--listen` and `--passage`. Version 1 and 2 records stay readable.
 
-Run the automated tests with `python3 -m unittest discover -s tests -v`. The tests use temporary signals and synthetic records to check the tool's behavior. Tests for vowel processing skip when its optional libraries are absent. They make no musical quality claims.
+Run the automated tests with `python3 -m unittest discover -s tests -v`. The tests use temporary signals and synthetic records to check the tool's behavior. Tests for vowel processing skip when its optional libraries are absent. Set `HEMO_ROOT` to the trusted built checkout for the live engine test suite. It uses `.tools/hemo-listen` and `.tools/hemo-band` there, or the paths in `HEMO_LISTEN` and `HEMO_BAND`. The tests never connect to your running editor or audio devices. They make no musical quality claims.
 
 ## License
 

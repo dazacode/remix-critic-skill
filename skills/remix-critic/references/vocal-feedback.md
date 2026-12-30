@@ -27,6 +27,8 @@ A fault can have more than one cause. A sharp bend in the source can become unpl
 
 **Balance.** Print the lead and the rest of the band at their actual gains before the master bus. Preserve sidechain triggers. Count returns and groups once. If sending each side through a shared nonlinear compressor changes it, tap the signals before that compressor and state the limitation. Keep the same passage and activity windows across versions. Inspect soft words, the busiest hook and a sparse section separately. A whole-song average includes rests and can hide one lost line.
 
+**Hemo sidechain.** If a competing instrument covers words, follow [the backing-channel test](hemo-mixer.md). Check for a dip already printed into the audio. Compare in-context prints with the key active and the compressor bypassed or engaged. Solo or a separate measurement can remove the trigger. Keep the change only if the line improves and the groove survives.
+
 **Hemo.** Use **Check mix → Focus track** or call `hemo_listen` in the connected editor with a track name or ID. Check for missing recordings before using the result. For example, the following selects an eight-bar region without calculating all other solos.
 
 ```json

@@ -94,6 +94,54 @@ class PassageTest(Phrase):
         self.assertIsNone(row["presence_db"])
         self.assertEqual(row["listen_at_mix_seconds"]["mono_loss"], [[.5, 1.5]])
 
+    def side_arguments(self, mode="dip"):
+        # Key sounds for the first second. The destination sustains through
+        # the second one, allowing a release to be distinguished from a trim.
+        args = [*self.args, "--rate", "48000"]
+        for stage in ("keyoff", "keyon", "dry", "wet"):
+            path = self.root / (stage + ".wav")
+            with wave.open(str(path), "wb") as f:
+                f.setnchannels(1)
+                f.setsampwidth(2)
+                f.setframerate(48000)
+                data = array("h")
+                for n in range(96000):
+                    active = n < 48000
+                    amount = 5000 if active or not stage.startswith("key") else 0
+                    if stage == "keyon" and mode == "changed":
+                        amount //= 2
+                    if stage == "wet" and (mode == "trim" or (active and mode == "dip")):
+                        amount //= 2
+                    data.append(round(amount * math.sin(2 * math.pi * n / 48)))
+                if sys.byteorder != "little":
+                    data.byteswap()
+                f.writeframes(data.tobytes())
+            args.extend(("--stage", stage, ".95", path))
+        return [*args, "--sidechain", "keyoff", "keyon", "dry", "wet"]
+
+    def test_in_context_sidechain(self):
+        report = self.cli(*self.side_arguments())["sidechain"]
+        self.assertTrue(report["key_identical"])
+        self.assertTrue(report["marked_window"]["key_active"])
+        self.assertAlmostEqual(report["largest_active_dip"]["destination_delta_db"], -6.02, places=2)
+        self.assertEqual(report["recovery_example"]["destination_delta_db"], 0)
+
+    def test_sidechain_holds_on_changed_key_no_effect_and_constant_trim(self):
+        for mode, reason in (("changed", "Key changed"), ("dry", "No clear dip"),
+                             ("trim", "No clear recovery")):
+            with self.subTest(mode=mode):
+                self.assertIn(reason, self.cli(*self.side_arguments(mode), ok=False))
+                self.assertFalse(self.directory.exists())
+
+    def test_sidechain_refuses_different_clocks_and_duplicate_tracks(self):
+        args = self.side_arguments()
+        at = args.index("keyon") + 1
+        args[at] = "1.0"
+        self.assertIn("one clock", self.cli(*args, ok=False))
+        args[at] = ".95"
+        args[at+1] = args[args.index("keyoff")+2]
+        self.assertIn("four separate", self.cli(*args, ok=False))
+
     def test_refuses_incomplete_or_ambiguous_stages(self):
         for extra in (["--stage", "x", "2", self.mix], ["--stage", "x", ".2", self.mix],
                       ["--stage", "x", "0:99", self.mix], ["--stage", "small", "1", self.bed],

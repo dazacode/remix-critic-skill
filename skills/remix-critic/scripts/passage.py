@@ -123,6 +123,62 @@ def null_test(reference, rendered, gain):
             "residual_relative_db": power(error, energy) if error else None}
 
 
+def track_format(path, rate):
+    source = run("ffprobe", "-v", "error", *local_input(path), "-select_streams", "a",
+                 "-show_entries", "stream=channels,sample_rate,codec_name", "-of", "json")
+    streams = json.loads(source.stdout)["streams"]
+    require(len(streams) == 1 and streams[0]["codec_name"].startswith("pcm_")
+            and int(streams[0]["sample_rate"]) == rate and streams[0]["channels"] in (1, 2),
+            "Sidechain test needs mono or stereo PCM prints at the native --rate")
+    return streams[0]
+
+
+def sidechain(key_off, key_on, dry, wet, rate, start, marker):
+    """Look for attenuation under a stable key and recovery after it.
+
+    These are post-fader track taps. They do not expose the compressor's
+    internal detector or establish whether a particular word is intelligible.
+    """
+    check = null_test(key_off, key_on, 0)
+    require(check["identical_after_gain"], "Key changed between prints. Check alignment and routing")
+    hop = rate // 20
+    rows = []
+    for i in range(0, len(dry)//2, hop):
+        j = min(i+hop, len(dry)//2)
+        a, b = dry[2*i:2*j], wet[2*i:2*j]
+        key = key_off[2*i:2*j]
+        level = lambda frame: sum(x*x for x in frame) / len(frame)
+        da, db, trigger = level(a), level(b), level(key)
+        delta = power(db, da) if da >= 1e-9 else None
+        if delta is not None:
+            require(db >= 1e-13, "Destination fell silent. Check mute or over-compression")
+            corr = sum(x*y for x, y in zip(a, b)) / (len(a) * math.sqrt(da*db))
+            require(corr > 0.98, "Destination changed shape or timing. Isolate the gain change")
+        rows.append((i, j, trigger, delta))
+    top = max(x[2] for x in rows)
+    require(top >= 1e-9, "No measurable key in this passage")
+    active = max(1e-9, top/100)
+    quiet = max(1e-11, top/10000)
+
+    def at(row):
+        i, j, key, delta = row
+        return {"mix_seconds": [round(start+t/rate, 5) for t in (i, j)],
+                "key_active": key >= active, "destination_delta_db": delta}
+
+    on = [x for x in rows if x[2] >= active and x[3] is not None]
+    require(on, "No overlap. Choose a passage with both the key and the destination")
+    peak = min(on, key=lambda row: row[3])
+    require(peak[3] <= -0.05, "No clear dip on the destination while the key plays")
+    after = [x for x in rows if x[0] >= peak[1] and x[2] <= quiet and x[3] is not None]
+    require(after, "Include a release gap with the destination still sounding")
+    recovered = min(after, key=lambda row: abs(row[3]))
+    require(abs(recovered[3]) <= 0.1 and recovered[3] - peak[3] >= 0.05,
+            "No clear recovery. Check static trim, release, makeup and key spill")
+    return {"key_identical": True, "marked_window": at(next(x for x in rows if x[0] <= marker < x[1])),
+            "largest_active_dip": at(peak), "recovery_example": at(recovered),
+            "scope": "Track gain comparison only. Confirm routing and listen in context."}
+
+
 def inspect(args):
     rate = args.rate
     a, b = round(args.before * rate), round(args.after * rate)
@@ -138,6 +194,16 @@ def inspect(args):
         if pair:
             require(len(set(pair)) == 2 and set(pair) <= stages.keys(), "Choose two different declared stages")
             require(not stages[pair[0]][1].samefile(stages[pair[1]][1]), "Use separate files for this comparison")
+    if args.sidechain:
+        require(len(set(args.sidechain)) == 4 and set(args.sidechain) <= (stages.keys() - {"mix"}),
+                "Declare four distinct stages for the sidechain test")
+        tracks = [stages[k][1] for k in args.sidechain]
+        require(all(not x.samefile(y) for i, x in enumerate(tracks) for y in tracks[:i]),
+                "Use four separate in-context track prints")
+        require(len({round(stages[k][0]*rate) for k in args.sidechain}) == 1,
+                "Use one clock for all four sidechain prints")
+        f = [track_format(p, rate) for p in tracks]
+        require(f[0] == f[1] and f[2] == f[3], "Use the same track format in both exports")
     report = {"mix_at_seconds": args.at, "offset_in_clips_seconds": a / rate, "sample_rate": rate,
               "frames": a + b, "stages": {}, "purpose": "Private diagnostic excerpts. Listening required."}
     with tempfile.TemporaryDirectory(dir=args.out.parent) as folder:
@@ -158,6 +224,11 @@ def inspect(args):
             rows = [list(windows(samples(clips[k], a+b), samples(clips[k], a+b, True), rate))
                     for k in args.focus]
             report["focus"] = {"roles": args.focus, **focus(*rows, rate, report["stages"]["mix"]["start_sample"] / rate, a)}
+        if args.sidechain:
+            tracks = [samples(clips[k], a+b) for k in args.sidechain]
+            origin = report["stages"]["mix"]["start_sample"] / rate
+            report["sidechain"] = {"roles": args.sidechain,
+                                   **sidechain(*tracks, rate, origin, a)}
         if args.null:
             one, two = (samples(clips[k], a+b) for k in args.null)
             report["null"] = {"roles": args.null, **null_test(one, two, args.gain_db)}
@@ -178,6 +249,8 @@ def main():
     p.add_argument("--rate", type=int, choices=(44100, 48000, 88200, 96000), default=48000)
     p.add_argument("--stage", nargs=3, metavar=("NAME", "AT", "FILE"), action="append", default=[])
     p.add_argument("--focus", nargs=2, metavar=("LEAD", "BED"), help="compare aligned parts at mix gain")
+    p.add_argument("--sidechain", nargs=4, metavar=("KEY_OFF", "KEY_ON", "BED_OFF", "BED_ON"),
+                   help="verify unaltered key, destination dip and recovery on matching PCM tracks")
     p.add_argument("--null", nargs=2, metavar=("EXPECTED", "ACTUAL"), help="same-stage print comparison")
     p.add_argument("--gain-db", type=float, default=0, help="known gain correction to ACTUAL for subtraction only")
     try:
