@@ -2,6 +2,8 @@
 
 When the user shares a tip or demonstration, [study and apply it](tutorials.md) in the relevant passage. Test its intended effect on the work before carrying it across the arrangement.
 
+For an open brief, a familiar-sounding sketch or a creative block, use the [six Nick Mira studies](nick-mira.md) to try a different way into the music.
+
 ## Find the pocket
 
 Count through a pickup to the first stable bar. Mark downbeats near the start, middle and end. A fixed offset suggests a cue error. Increasing error suggests tempo drift. Different errors on repeated phrases call for local anchors. Compare half-time and double-time readings before stretching. Keep the natural emphasis of fast lines. Test a new backing tempo before forcing the voice onto a grid.
@@ -26,11 +28,11 @@ Check edits slowly for diagnosis, then at performance speed for feel. Keep diffe
 
 ## Write a beat that stands alone
 
-Strip down to kick, bass and one identifying sound. Tap the pulse through the busiest change. If the hook relies entirely on the singer, replace a stock lead with a rhythm or texture that answers the phrase. Test silence against a fill. Preserve the stronger choice when restoring the lead.
+Listen to the backing by itself. Which part would you recognize from the next room? Follow that idea through the busiest change and the return. If the only action is an instrument copying the voice, try a different relationship. An unbroken pulse can make a flexible delivery more striking. Restore the lead and check which version fits this performance. The examples below are listening tests to choose from when they fit.
 
-- **Dark club or hyperpop** can get its edge from a distorted midrange answer over a stable low end. Try cutting the bright lead for one pass and letting a rhythmic stab carry the tension.
-- **Future bass with trap, garage or house** needs a readable main pulse. Try a swung response or brief straight build, then carry a percussion accent into the return. If the bridge dances harder than the drop, test its pulse under the drop.
-- **Orchestral or playful textures** can answer a motif from the new backing. Pass it between registers and leave a hole for the sample. A slowing drum break or a fading ensemble works when it recalls something the listener already knows.
+- **Dark club or hyperpop** can get its edge from the texture changing under a steady rhythm. Test how far the midrange can fray while the low end holds its shape.
+- **Future bass with trap, garage or house** can shift the perceived pulse without a tempo change. If the bridge dances harder than the drop, test its pulse under the drop.
+- **Orchestral or playful textures** can get motion from the inner parts while the melody holds. Follow one line across the ensemble. Listen for a change of color the singer can lean into.
 
 An exact beat, a vocal-free instrumental and a cut retaining pitched vocal hooks can be different requests. Use the chosen arrangement. Check hidden vocal sends, printed delays, sidechains and sample-derived riffs. Document which remain. A fully original instrumental must exclude source-derived sound as well as the benchmark.
 

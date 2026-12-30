@@ -1,4 +1,4 @@
 interface:
   display_name: "Remix Critic"
-  short_description: "Adapt music tutorials, experiment and verify the mix"
-  default_prompt: "Use $remix-critic to work on my track. Apply any technique I shared, explore a bolder take within my brief and check the result before independent listening."
+  short_description: "Develop original beats, explore remixes and check the mix"
+  default_prompt: "Use $remix-critic to find a direction for this beat, apply any technique I shared, try an unexpected variation and check the mix before independent listening."

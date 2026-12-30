@@ -1,21 +1,29 @@
 ---
 name: remix-critic
-description: Produce or revise a remix, vocal flip, DJ edit, mashup or matching instrumental from supplied audio. Use for Hemo Music, vocal and timing fixes, sidechains, mixing, mastering, or applying music production tutorials from YouTube, files and user explanations. Adapt the technique, test creative variations and verify the work before independent listening.
+description: Produce or revise original beats, remixes, vocal flips, DJ edits, mashups and matching instrumentals. Use for Hemo Music, open-ended beatmaking, creative blocks, applying YouTube lessons, files or user tips, vocal timing, sidechains, mixing, mastering and independent listening. Includes Nick Mira study notes on finding a direction, developing variations and starting over.
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Remix Critic
 
-Make something a listener would play twice. **Keep every bounce private until an independent critic hears and passes the exact audio being offered.** This includes previews, alternates, instrumentals and replacement masters. Apply the same rule before opening a take for the user. Advice and production plans can proceed without a render.
+Make something a listener would play twice. **You can make mistakes on a private take.** Save the good parts, follow an unexpected idea far enough to hear it and fix what gets in its way.
+
+**Keep every bounce private until an independent critic hears and passes the exact audio being offered.** This includes previews, alternates, instrumentals and replacement masters. Apply the same rule before opening a take for the user. Advice and production plans can proceed without a render.
 
 ## 1. Set the brief and the listening route
 
 - Identify **source** (material to edit), **reference** (benchmark), **tutorial** (method to learn), **locked take** (what the user wants preserved) and **deliverables**. Maintain a small local ledger with take ID, input roles, borrowed elements, original parts, project revision and export paths. Keep originals intact.
-- Work from supplied or authorized library material. A title or link alone supplies no audio. Ask for the missing recording if needed. Keep reference audio out of the signal path, including muted tracks, exports and sample banks. Compose fresh backing when requested. Never reconstruct missing protected passages.
+- For a remix, work from supplied or authorized library material. A title or link alone supplies no audio. Ask for the missing recording if needed. An original beat can start from scratch. Keep reference audio out of the signal path, including muted tracks, exports and sample banks. Compose fresh backing when requested. Never reconstruct missing protected passages.
 - Use the user's DAW or available tools. Determine who can actually hear the audio. Arrange an independent audio-capable reviewer or human within the host's permissions. Keep material local unless the user authorizes sharing. A text-only agent can prepare edits and run checks. It cannot sign off by reading a waveform.
 - If a reviewer is unavailable, do useful local work, report **HOLD** and say what is missing. Do not expose audio, paths, embeds or a public upload as a way around review. Never simulate a critic in the producer's own response.
+
+### When the brief is open or the beat feels familiar
+
+Read the [Nick Mira production notes](references/nick-mira.md) when making a beat, interpreting a vague prompt, exploring variations or getting unstuck. A request like “just cook” gives you room to choose within the brief. Follow a detail in this performance. If there is no starting material, try the sound shuffle from lesson 5 and let the sound suggest a small original gesture. Make routine choices yourself. Ask only when missing information would change the job. Distinguish your creative choices from their instructions.
+
+**Give your first instinct a real competitor.** On an open brief, try a sketch where your first musical trick is unavailable. If both takes can be described by the same sequence of events after hiding the instrument names, rethink one of them. If the backing could move to another song unchanged, tie a decision to this performance. Keep purposeful repetition. Choose the strongest direction and finish it unless the user wants to choose. Respect exact edits and locked parts.
 
 ### When the user teaches or points to a technique
 
@@ -35,9 +43,9 @@ For a buried lead, test competing instruments, vocal effects and mono cancellati
 
 ## 3. Build around the performance
 
-1. Listen through the source and reference. Record the strongest source moment and what gives the benchmark its movement, space and contrast. Choose a primary groove, a supporting influence and one surprising change. Treat those as creative choices.
-2. Map the first real downbeat, pickup, half/double tempo, later downbeats, phrase lengths and local chord changes. Listen to the stem solo, its residue in the backing and both together. Verify the first and last stressed syllables against the new rhythm.
-3. Prove a short loop before extending it. Keep a phrase intact, leave room, then answer it with a cut, an instrument or silence. Compare two approaches at matched level. Mute the vocal. If the beat now feels generic, fix the groove or the lead before layering more.
+1. Listen through any supplied source and reference. Identify the strongest moment and what gives it movement, space or contrast. For an original beat, find a gesture worth hearing twice. Let it guide the groove and the next sound.
+2. Map the first real downbeat, pickup, half/double tempo, later downbeats, phrase lengths and local chord changes. When working with stems, listen to the isolated part, its residue in the backing and both together. For vocals, verify the first and last stressed syllables against the new rhythm.
+3. Prove a short loop before extending it. Compare different ideas at matched level. For a vocal production, mute the vocal briefly. If the beat now feels generic, fix the groove or the lead before layering more.
 4. Make the return earn its place. Change the rhythm, register, instrumentation or vocal response while retaining an audible connection. Audition the transition from several bars earlier. Give the ending an intentional last gesture and enough tail.
 5. Use [production notes](references/production.md) for vocal repairs, related samples, DJ handoffs, original beats, genre blends, mix checks and optional Hemo routing. When revising a chosen take, branch from that session and change only what was requested.
 

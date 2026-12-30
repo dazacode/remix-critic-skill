@@ -1,6 +1,6 @@
 # Remix Critic
 
-An agent skill for turning supplied audio into a remix, mashup, DJ edit or matching instrumental. **An independent listener must hear and approve the exact export before the agent shares it.** The producer checks the session and decoded file before requesting that listen.
+An agent skill for making original beats and turning supplied audio into a remix, mashup, DJ edit or matching instrumental. **An independent listener must hear and approve the exact export before the agent shares it.** The producer checks the session and decoded file before requesting that listen.
 
 ## Use it
 
@@ -17,6 +17,12 @@ Try this prompt with two files you can use.
 > Use Remix Critic. The first file is the vocal source. Use the second only as a benchmark for space and movement. Write a new beat that still works when the singer drops out. Keep the first line intact and surprise me on the return. Have an independent critic hear the final WAV, fix anything that makes them want to skip, then send only the approved take.
 
 The guide is plain Markdown. Rendering requires a DAW or audio tools. Review requires a separate human listener or audio-capable model with permission to hear the material. A text-only model can plan, edit with tools and interpret feedback. If nobody can listen independently, the delivery stays on **HOLD**.
+
+## When all you have is “just cook”
+
+The [Nick Mira production notes](skills/remix-critic/references/nick-mira.md) study six videos with timestamps. They cover finding a starting point, moving chord voices, combining independent parts, making space for samples and restarting without losing the best take.
+
+A short prompt is enough to try an idea. The agent looks for a detail that belongs to your performance or explores a small original gesture. It can make mistakes in private, compare different approaches and keep the one that works. A creative surprise still has to survive the producer's checks and an independent listen.
 
 ## Teach it a production trick
 

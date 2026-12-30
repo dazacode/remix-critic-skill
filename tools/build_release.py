@@ -7,7 +7,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "remix-critic"
-GUIDES = ["SKILL.md", "references/tutorials.md", "references/production.md",
+GUIDES = ["SKILL.md", "references/nick-mira.md", "references/tutorials.md",
+          "references/production.md",
           "references/vocal-feedback.md",
           "references/critic.md", "references/review-tool.md", "references/hemo.md",
           "references/hemo-orders.md", "references/hemo-mixer.md"]

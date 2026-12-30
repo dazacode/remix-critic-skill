@@ -28,6 +28,8 @@ For an ambitious production, split the questions among additional listeners if a
 
 Keep the tutorial, lesson notes, treatment labels and intended winner private. Ask for the first impression and replay decision before explaining the idea. For matched alternatives rotate playback order. Ask which version creates a moment to remember, where it gets in the way and what the listener would miss if it disappeared. Allow the original, a bolder take or none of them to win. An unusual sound can fulfill the brief. Check whether it costs the user something they protected.
 
+For creative work, ask what the listener remembers once the sound stops. “Which moment belongs to this track? Where could you predict the next bar, and did that make you want to join in or skip?” Ask for the time and sound behind the answer. If they hear a promising accident and a technical flaw together, use the [production notes on restarting](nick-mira.md) to preserve the idea while fixing the flaw. Keep corrective work within the user's chosen scope.
+
 After that response ask a neutral question about the intended effect, such as “What happens to the last word and the space before the drums return?” Compare the untouched passage for side effects. A reviewer choosing a sketch still needs to hear the exact final render independently.
 
 ## Return to listener feedback
