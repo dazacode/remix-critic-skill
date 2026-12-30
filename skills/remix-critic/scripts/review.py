@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import sys
@@ -18,6 +19,21 @@ def require(condition, message):
 
 def label(value):
     return isinstance(value, str) and bool(value.strip())
+
+
+def seconds(text):
+    parts = text.split(":")
+    try:
+        value = float(parts[-1])
+        if len(parts) == 2 and re.fullmatch(r"[0-9]+", parts[0]) and 0 <= value < 60:
+            value += int(parts[0]) * 60
+        elif len(parts) != 1:
+            raise ValueError()
+        if not math.isfinite(value) or value < 0:
+            raise ValueError()
+        return value
+    except (ValueError, OverflowError) as error:
+        raise argparse.ArgumentTypeError("Use seconds or M:SS.s") from error
 
 
 def digest(path):
@@ -74,6 +90,17 @@ def prepare(args):
                   "weakest": {"seconds": None, "reason": ""},
                   "would_replay": None, "blockers": [], "verdict": "HOLD"
               } for name in names}}
+    if args.concern:
+        record["version"] = 2
+        record["concerns"] = []
+        for at, problem in args.concern:
+            stamp = seconds(at)
+            require(stamp < measurements["seconds"] and label(problem),
+                    "Each concern needs a valid file time and a description")
+            record["concerns"].append({"seconds": stamp, "reported": problem,
+                                       "evidence": "", "action": ""})
+        for review in record["reviews"].values():
+            review["rechecks"] = [{"seconds": x["seconds"], "heard": ""} for x in record["concerns"]]
     with args.record.open("x", encoding="utf-8") as out:
         json.dump(record, out, indent=2, allow_nan=False)
         out.write("\n")
@@ -82,7 +109,8 @@ def prepare(args):
 
 def check(args):
     data = json.loads(args.record.read_text(encoding="utf-8"))
-    require(data["version"] == 1, "Unknown record version")
+    require(data["version"] in (1, 2), "Unknown record version")
+    require((data["version"] == 2) == ("concerns" in data), "Missing or unexpected concern list")
     require(label(args.take) and label(args.role) and
             (data["take"], data["role"]) == (args.take, args.role), "Wrong take or role")
     require(digest(args.audio) == data["sha256"], "Audio changed. Start a new round")
@@ -90,6 +118,14 @@ def check(args):
     require(measured == data["measurements"], "Measurements changed. Inspect the export")
     require(measured["true_peak_dbtp"] < 0, "Peak at or above 0 dBTP. Inspect and re-export")
     require(label(data["technical_check"]), "Missing technical check notes")
+    concerns = data.get("concerns", [])
+    require(isinstance(concerns, list) and (data["version"] == 1 or concerns),
+            "The timed concern list is incomplete")
+    for issue in concerns:
+        stamp = issue["seconds"]
+        require(type(stamp) in (int, float) and 0 <= stamp < measured["seconds"] and
+                all(label(issue[k]) for k in ("reported", "evidence", "action")),
+                "Document the reported moment, evidence and decision")
     names, reviews = data["reviewers"], data["reviews"]
     require(isinstance(names, list) and names and all(map(label, names))
             and isinstance(reviews, dict) and len(names) == len(reviews)
@@ -101,6 +137,14 @@ def check(args):
                 f"{name} needs an independent full listen")
         require(review["verdict"] == "PASS" and review["would_replay"] is True
                 and review["blockers"] == [], f"{name} has not cleared the export")
+        if concerns:
+            returns = review["rechecks"]
+            require(isinstance(returns, list) and len(returns) == len(concerns),
+                    f"{name} must revisit every reported moment")
+            for issue, note in zip(concerns, returns):
+                require(type(note["seconds"]) in (int, float) and
+                        note["seconds"] == issue["seconds"] and label(note["heard"]),
+                        f"{name} needs a listening note for each reported moment")
         for field in ("keep", "weakest"):
             note = review[field]
             time = note["seconds"]
@@ -144,6 +188,8 @@ def main():
         command.add_argument("--role", required=True)
         if name == "prepare":
             command.add_argument("--critic", action="append", required=True)
+            command.add_argument("--concern", action="append", nargs=2, metavar=("TIME", "ISSUE"),
+                                 help="record a listener concern on this export's clock, repeat as needed")
         command.set_defaults(function=function)
     command = commands.add_parser("compare")
     command.add_argument("first", type=Path)
@@ -153,7 +199,7 @@ def main():
     args = parser.parse_args()
     try:
         args.function(args)
-    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as error:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError, argparse.ArgumentTypeError) as error:
         sys.exit(f"HOLD — {error}")
 
 

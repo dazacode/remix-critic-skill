@@ -35,12 +35,12 @@ class ReviewTest(unittest.TestCase):
             self.assertIn("HOLD", result.stderr)
         return result.stdout
 
-    def prepare(self):
-        self.cli("prepare", *self.options, "--critic", "one", "--critic", "two")
+    def prepare(self, *extra):
+        self.cli("prepare", *self.options, "--critic", "one", "--critic", "two", *extra)
         return json.loads(self.record.read_text())
 
-    def fixture(self):
-        data = self.prepare()
+    def fixture(self, *extra):
+        data = self.prepare(*extra)
         data["technical_check"] = "Synthetic test only"
         for review in data["reviews"].values():
             review.update(listener_type="human", independent=True, heard_in_full=True,
@@ -81,6 +81,30 @@ class ReviewTest(unittest.TestCase):
         del data["reviews"]["two"]
         self.record.write_text(json.dumps(data))
         self.cli("check", *self.options, ok=False)
+
+    def test_timed_concerns_need_an_independent_recheck(self):
+        data = self.fixture("--concern", "0:01.25", "test edge")
+        self.assertEqual(data["concerns"][0]["seconds"], 1.25)
+        self.cli("check", *self.options, ok=False)
+        data["concerns"][0].update(evidence="Test oscillator", action="Replaced test ramp")
+        data["reviews"]["one"]["rechecks"][0]["heard"] = "Test ramp"
+        self.record.write_text(json.dumps(data))
+        self.cli("check", *self.options, ok=False)
+        entry = data["reviews"]["two"]["rechecks"][0]
+        entry.update(seconds=1, heard="Test ramp")
+        self.record.write_text(json.dumps(data))
+        self.cli("check", *self.options, ok=False)
+        entry.update(seconds=1.25)
+        self.record.write_text(json.dumps(data))
+        self.assertIn("PASS", self.cli("check", *self.options))
+        del data["concerns"]
+        self.record.write_text(json.dumps(data))
+        self.cli("check", *self.options, ok=False)
+
+    def test_outside_or_ambiguous_times(self):
+        for stamp in ("-1", "0:60", "nan", "2.0", "1:0:00"):
+            self.cli("prepare", *self.options, "--critic", "one", "--concern", stamp, "test", ok=False)
+            self.assertFalse(self.record.exists())
 
     def test_bad_audio_and_corrupt_record(self):
         self.record.write_text("broken")

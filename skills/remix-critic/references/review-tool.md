@@ -12,6 +12,10 @@ python3 scripts/review.py compare /work/first.wav /work/second.wav /work/pair
 
 The helper randomizes A and B and applies a constant gain reduction to match estimated integrated loudness with headroom. It writes 24-bit WAV listening copies. Give the authorized listener just A.wav and B.wav. The private key contains local paths. The comparison helps select a take. Review the actual deliverable next.
 
+## Localize a complaint
+
+Use [vocal feedback and renderer checks](vocal-feedback.md) for `scripts/passage.py`, an optional comparison of the same phrase in different files, and `scripts/vowel.py`, an optional edit to a lossless lead. Neither creates a listening approval.
+
 ## Record and verify one deliverable
 
 ```sh
@@ -19,6 +23,10 @@ python3 scripts/review.py prepare /work/mix.wav /work/mix.json --take night-03 -
 ```
 
 Repeat `--critic` for each additional listener. Choose a new record for every export. Use distinct roles such as master, instrumental, preview or encoded-copy. The initial status is HOLD. Keep the hash, measurements, IDs and reviewer list intact.
+
+For feedback about a specific moment, add one or more `--concern TIME "description"` arguments to **prepare**. Use seconds or M:SS.s on this deliverable’s clock. For example, use `--concern 2:01 "The lead gets hard to follow"` on a song long enough to contain that time. Map it again for a project print that includes a pickup.
+
+These records use version 2. In each `concerns` entry record `evidence` for where the issue first appears and `action` for the edit or reason for keeping the performance. After the independent full listen, fill the corresponding `rechecks[].heard` with each reviewer’s specific follow-up. Preserve order and seconds. An unanswered item holds the record. Ordinary version 1 records still work.
 
 1. Follow [the critic round](critic.md). Record actual responses only. Do not prefill approvals. Keep the raw feedback privately.
 2. In the JSON, fill `technical_check` with what you verified for this file, including its identity, decoding, edits, silence, peaks, mono and ending. The scan estimates true peak and integrated loudness. The helper conservatively holds peaks at or above 0 dBTP. There is no target loudness. Very short clips may have no integrated reading.

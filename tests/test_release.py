@@ -1,0 +1,34 @@
+"""The installable skill and the single-file guide cover the same tools."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PackageTest(unittest.TestCase):
+    def test_portable_outputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "bundle"
+            subprocess.run([sys.executable, ROOT / "tools/build_release.py", output], check=True)
+            guide = (output / "remix-critic.md").read_text()
+            headings = {re.sub(r"[^a-z0-9 ]", "", name.lower()).replace(" ", "-")
+                        for name in re.findall(r"^# (.+)$", guide, re.M)}
+            self.assertFalse(set(re.findall(r"\]\(#([^)]+)\)", guide)) - headings)
+            self.assertNotRegex(guide, r"\]\([^)]*\.md\)")
+            with zipfile.ZipFile(output / "remix-critic.zip") as z:
+                self.assertIsNone(z.testzip())
+                expected = {"remix-critic/" + str(path.relative_to(ROOT / "skills/remix-critic"))
+                            for path in (ROOT / "skills/remix-critic").rglob("*")
+                            if path.suffix in (".md", ".py", ".yaml")}
+                self.assertEqual(set(z.namelist()), expected | {"remix-critic/LICENSE"})
+                for name in expected:
+                    self.assertEqual(z.read(name), (ROOT / "skills" / name).read_bytes())
+                z.extractall(folder)
+            for script in ("passage", "review"):
+                subprocess.run([sys.executable, Path(folder) / f"remix-critic/scripts/{script}.py", "--help"],
+                               check=True, capture_output=True)

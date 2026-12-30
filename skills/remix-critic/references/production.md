@@ -8,6 +8,8 @@ Separate only the parts you need. Compare two-way and multi-stem separation on b
 
 ## Diagnose a vocal that feels off
 
+For a listener complaint, a suspected renderer fault or a sound at a specific time, follow [vocal feedback and renderer checks](vocal-feedback.md) first. That guide covers clock mapping, stereo and mono balance, linked vowel edits and how to compare an exported session with its intended signal.
+
 | What the listener hears | First test | Adjustment to audition |
 | --- | --- | --- |
 | Pickup stutters or arrives late | Mute doubles, throws and the previous chop in turn | Keep one consonant. Start support on the vowel. Clear space ahead of the pickup. |
@@ -44,4 +46,4 @@ Trace each scored part through sample mapping, channel, group, sends and output.
 
 ### Optional Hemo workflow
 
-If Hemo is present, check available commands in the local build. Use Recording to set the grid, Split for separation, Decks for cueing and Music for editable patterns, clips and automation. With the agent tools available, use `hemo_hear` for candidate slices, `hemo_try` for blind comparisons and `hemo_listen` for measurements. Check missing recordings explicitly. Run the arrangement and rendered-audio checks available in that build. Save production decisions as timed Sketch notes when useful. Export the whole project, reopen it in a fresh session and confirm that assets play. Other DAWs can follow the same listening sequence.
+If Hemo is present, check available commands in the local build. Use Recording to set the grid, Split for separation, Decks for cueing and Music for editable patterns, clips and automation. With the agent tools available, use `hemo_hear` for candidate slices, `hemo_try` for blind comparisons and `hemo_listen` for measurements. Use `hemo_listen` with `focus` to compare a selected player against its backing. Use `hemo_check_mix` with `against` for earlier prints. Check missing recordings explicitly. Run the arrangement and rendered-audio checks available in that build. Save production decisions as timed Sketch notes when useful. Export the whole project, reopen it in a fresh session and confirm that assets play. Other DAWs can follow the same listening sequence.

@@ -20,6 +20,14 @@ For an ambitious production, split the questions among additional listeners if a
 >
 > Would you replay this for the stated use? Choose PASS only if yes and you have heard the whole candidate with no blocking defect. Choose REVISE for a specific audible problem and propose the smallest useful test. Choose HOLD for missing evidence. Be frank. You may reject both versions.
 
+## Return to listener feedback
+
+After the critic has formed an independent impression, give them the reported time on the **candidate’s** clock. Use a neutral request such as the following.
+
+> Revisit this line starting a few seconds early. What do you hear on the pickup, vowel and word ending at the marked time? Compare stereo with half-sum mono and quiet playback when possible. Check a nearby unchanged line. Which difference matters musically? Say anything you could not check.
+
+If a source comparison is necessary, supply the aligned source excerpt after that answer. Ask whether the same sound is present, what changed in context and whether it still blocks delivery. A listener may prefer the original. Record the evidence and their own decision. A finding that the source contains the sound never clears a complaint by itself.
+
 ## Resolve the round
 
 1. Log each listener's actual response against that export. Separate critical defects from preferences. A clipped word, wrong take, missing instrument, persistent drift or failed brief blocks release even if two other critics liked the drop.

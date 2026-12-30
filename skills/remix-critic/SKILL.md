@@ -1,6 +1,6 @@
 ---
 name: remix-critic
-description: Produce or revise a remix, vocal flip, DJ edit, mashup or matching instrumental from supplied audio. Use for stem separation, original backing, chop repair, arrangement, mix and master decisions with a mandatory independent listening review before sharing audio.
+description: Produce or revise a remix, vocal flip, DJ edit, mashup or matching instrumental from supplied audio. Use for buried or harsh vocals, timing and tuning complaints, renderer checks, arrangement, mixing and mastering. Require independent listening before sharing audio.
 license: MIT
 ---
 
@@ -15,7 +15,13 @@ Make something a listener would play twice. **Keep every bounce private until an
 - Use the user's DAW or available tools. Determine who can actually hear the audio. Arrange an independent audio-capable reviewer or human within the host's permissions. Keep material local unless the user authorizes sharing. A text-only agent can prepare edits and run checks. It cannot sign off by reading a waveform.
 - If a reviewer is unavailable, do useful local work, report **HOLD** and say what is missing. Do not expose audio, paths, embeds or a public upload as a way around review. Never simulate a critic in the producer's own response.
 
-## 2. Build around the performance
+## 2. Turn listener feedback into a test
+
+If revising an existing mix, start with [vocal feedback and renderer checks](references/vocal-feedback.md). Keep the approved arrangement. Identify the actual file and disputed moment. Map the phrase across source, separated lead, edits, backing, master, decoded delivery and reopened session. Listen for where the fault first appears. A released recording can establish that a bend was present. It cannot tell you which production decision caused it.
+
+For a buried lead, test competing instruments, vocal effects and mono cancellation separately. Compare the same sung passages at matched loudness and at low volume. Keep the smallest change that restores the words and the groove. Before changing engine code, reproduce a difference between corresponding signals. Add a regression check and audition the affected passage again when code changes are in scope. Record what changed and what remains uncertain.
+
+## 3. Build around the performance
 
 1. Listen through the source and reference. Record the strongest source moment and what gives the benchmark its movement, space and contrast. Choose a primary groove, a supporting influence and one surprising change. Treat those as creative choices.
 2. Map the first real downbeat, pickup, half/double tempo, later downbeats, phrase lengths and local chord changes. Listen to the stem solo, its residue in the backing and both together. Verify the first and last stressed syllables against the new rhythm.
@@ -23,13 +29,13 @@ Make something a listener would play twice. **Keep every bounce private until an
 4. Make the return earn its place. Change the rhythm, register, instrumentation or vocal response while retaining an audible connection. Audition the transition from several bars earlier. Give the ending an intentional last gesture and enough tail.
 5. Use [production notes](references/production.md) for vocal repairs, related samples, DJ handoffs, original beats, genre blends, mix checks and optional Hemo routing. When revising a chosen take, branch from that session and change only what was requested.
 
-## 3. Listen, repair and re-render
+## 4. Listen, repair and re-render
 
 - Check the arrangement for missing parts, duplicate attacks, repeated blocks, abrupt cuts and unintended silence. Listen to the lead, beat alone, combined mix, mono fold and quiet playback. Inspect the decoded export for clipping, dropouts, truncated tails and changes after encoding. Resolve audible defects even when all meters look good.
-- Follow [the critic round](references/critic.md) for **every** audio handoff. Give the critic the brief and audio without your preferred answer. Require timestamped evidence, a replay judgment and PASS, REVISE or HOLD. Compare revisions fairly. Any unresolved objection blocks handoff. Repair the cause, bounce again and obtain fresh independent review. Stop on a real blocker and report it honestly.
+- Follow [the critic round](references/critic.md) for **every** audio handoff. Give the critic the brief and audio without your preferred answer. Require timestamped evidence, a replay judgment and PASS, REVISE or HOLD. After the unprompted full listen, revisit every reported concern at its mapped time. Check one untouched phrase for collateral damage. Compare revisions fairly. Any unresolved objection blocks handoff. Repair the cause, bounce again and obtain fresh independent review. Stop on a real blocker and report it honestly.
 - Use [the local review tool](references/review-tool.md) when available. Run its check immediately before delivery for each file. Without a shell, keep the same record manually using an immutable attachment or version ID. A mutable filename alone is insufficient. Measurements and a completed form cannot establish that anyone listened.
 
-## 4. Hand over the approved take
+## 5. Hand over the approved take
 
 Reopen the saved project privately. Check the take ID, tempo, entry, signature transition and ending against the approved master. Explain any intentional headroom or mastering difference. If the project plays a different arrangement, fix it and review the new audio. Match every companion to this same take. Keep other versions out of the handoff unless requested.
 
