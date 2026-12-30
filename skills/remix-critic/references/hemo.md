@@ -154,4 +154,8 @@ Offline, with trusted local builds and real IDs, run from the Hemo root.
 
 Read the JSON even after exit 0. Inspect `missing`, active channels, arrangement truncation and review issues. Use repeated `--asset ID=FILE` and `--pack FOLDER` when diagnosing nonportable inputs. `--buses` writes the additive premaster components. `--stems` renders isolated diagnostic channels, which can change shared processing. Use `--out FILE.wav --float` for a float print. Choose `--from BEAT --to BEAT` only for a separate excerpt without full review or buses.
 
+### A solo meter can read higher than the mix
+
+Native `--channels` and `--stems` solo each unmuted channel, remove the master inserts and target, then apply the level adjustment learned from the whole song. A solo can lose an external sidechain key. Its peak can exceed 0 dBFS while the full master remains below it. Inspect the actual decoded master for overload. Check full-band Tracks or `--buses` for the signal heard in context. If delivering any solo print separately, measure and review that file too.
+
 For version-specific controls consult [Hemo's guides](https://dazacode.github.io/hemo/), especially [agent tools](https://dazacode.github.io/hemo/guides/music-for-agents.html), [mixing](https://dazacode.github.io/hemo/guides/mixing-effects.html), [recording](https://dazacode.github.io/hemo/guides/recording.html), [the sampler](https://dazacode.github.io/hemo/guides/sampler.html), [song transfers](https://dazacode.github.io/hemo/guides/music-files.html) and [export](https://dazacode.github.io/hemo/guides/exporting-music.html).
