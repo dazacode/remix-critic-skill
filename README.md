@@ -18,6 +18,16 @@ Try this prompt with two files you can use.
 
 The guide is plain Markdown. Rendering requires a DAW or audio tools. Review requires a separate human listener or audio-capable model with permission to hear the material. A text-only model can plan, edit with tools and interpret feedback. If nobody can listen independently, the delivery stays on **HOLD**.
 
+## Teach it a production trick
+
+Explain an idea in your own words or point the agent to a YouTube lesson, local recording, transcript, screenshot, project or guide. Say what should stay and where it can take risks.
+
+> Study the guitar trick at 4:12 in this tutorial and use it on my second hook. Keep the vocal and the downbeat. Try an unexpected answer in the last gap. Tell me which take you kept and why.
+
+The [tutorial workflow](skills/remix-critic/references/tutorials.md) asks the agent to inspect the demonstration, adapt the idea to your session and actually try it on a copy. With creative room it compares the original, a direct application and a distinct experiment at matched levels. It carries the strongest result into the editable session and records what it learned for the next pass. An explanation-only request leaves the project untouched.
+
+Access depends on the host. The agent identifies what it could see, hear or read. If a link is unavailable, it can work from your description or a transcript. Tutorial media stays out of the mix.
+
 ## Before a critic hears anything
 
 1. **Make and test a private copy.** Verify the sources, timing, edits, effects, bypass, mono playback and ending. Reopen the session and check the actual exported file.
@@ -54,8 +64,9 @@ A typical request might be “My friend loses the words on the hook. The vowel a
 
 ## Optional local checks
 
-The [review tool](skills/remix-critic/references/review-tool.md) uses Python 3.9+, FFmpeg and ffprobe. It creates blind listening pairs, measures decoded exports and checks a SHA-256 fingerprint against a review record. It rejects changed audio, incomplete listening reports and unresolved objections. It cannot prove that a listener was honest or enforce the instructions outside the workflow.
+The [review tool](skills/remix-critic/references/review-tool.md) uses Python 3.9+, FFmpeg and ffprobe. It creates blind comparisons, measures decoded exports and checks a SHA-256 fingerprint against a review record. It rejects changed audio, incomplete listening reports and unresolved objections. It cannot prove that a listener was honest or enforce the instructions outside the workflow.
 
+- `scripts/study.py` finds teaching moments in local captions and notes and can extract nearby frames and sound for private inspection. With a local transcript or recording, `--at` can read the timestamp from a YouTube link. The helper has no URL downloader or speech transcription. Use `review.py compare ... --also` for a third take and `review.py prepare ... --lesson` to track the evidence, edit, experiment and decision before review.
 - `scripts/passage.py` takes independently marked times, makes private listening excerpts and compares overlapping lead and backing levels. It can subtract two aligned lossless prints at the same stage. It uses Python, FFmpeg and ffprobe.
 - `scripts/vowel.py` can round a hand-marked transition on a copy of a lead stem without changing its length. It uses NumPy, SciPy and SoundFile in a compatible Python environment.
 - `scripts/review.py prepare --concern` ties feedback to a time on the decoded clock. Optional `--hemo-listen` and `--hemo-band` run distinct file and project checks. Bind the actual session, a connected report and a passage test with `--project`, `--listen` and `--passage`. Version 1 and 2 records stay readable.

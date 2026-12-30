@@ -1,9 +1,9 @@
 ---
 name: remix-critic
-description: Produce or revise a remix, vocal flip, DJ edit, mashup or matching instrumental from supplied audio. Use for Hemo Music, audio engine features, generation, routing, sidechains, buried vocals, renderer checks, mixing and mastering. Test the work privately before critics and require independent listening before sharing audio.
+description: Produce or revise a remix, vocal flip, DJ edit, mashup or matching instrumental from supplied audio. Use for Hemo Music, vocal and timing fixes, sidechains, mixing, mastering, or applying music production tutorials from YouTube, files and user explanations. Adapt the technique, test creative variations and verify the work before independent listening.
 license: MIT
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Remix Critic
@@ -12,10 +12,16 @@ Make something a listener would play twice. **Keep every bounce private until an
 
 ## 1. Set the brief and the listening route
 
-- Identify **source** (material to edit), **reference** (listen only), **locked take** (what the user wants preserved) and **deliverables**. Maintain a small local ledger with take ID, input roles, borrowed elements, original parts, project revision and export paths. Keep originals intact.
+- Identify **source** (material to edit), **reference** (benchmark), **tutorial** (method to learn), **locked take** (what the user wants preserved) and **deliverables**. Maintain a small local ledger with take ID, input roles, borrowed elements, original parts, project revision and export paths. Keep originals intact.
 - Work from supplied or authorized library material. A title or link alone supplies no audio. Ask for the missing recording if needed. Keep reference audio out of the signal path, including muted tracks, exports and sample banks. Compose fresh backing when requested. Never reconstruct missing protected passages.
 - Use the user's DAW or available tools. Determine who can actually hear the audio. Arrange an independent audio-capable reviewer or human within the host's permissions. Keep material local unless the user authorizes sharing. A text-only agent can prepare edits and run checks. It cannot sign off by reading a waveform.
 - If a reviewer is unavailable, do useful local work, report **HOLD** and say what is missing. Do not expose audio, paths, embeds or a public upload as a way around review. Never simulate a critic in the producer's own response.
+
+### When the user teaches or points to a technique
+
+Use [learn from a tutorial](references/tutorials.md) whenever the user explains a technique or shares a lesson, link, video, file, screenshot, preset or demonstration for the work. A spoken or typed tip counts. Study the actual material and identify its musical purpose. In an active production task, **apply the lesson to a private copy of the user's work**. A summary alone leaves that job unfinished. For a request limited to explanation, respect that scope.
+
+Compare the existing take with a direct application. When the brief leaves creative room, **try a real risk**. Push the idea in a different direction, test it in context and keep the version that best serves the feeling, even when it is the surprising one. Protect what the user locked. Tell them what you learned, where it changed the music, what you tried and what survived. If access is partial, identify the evidence you actually used.
 
 ### If using Hemo
 
@@ -25,7 +31,7 @@ Start with [the Hemo workflow](references/hemo.md). Inspect the available build.
 
 If revising an existing mix, start with [vocal feedback and renderer checks](references/vocal-feedback.md). Keep the approved arrangement. Identify the actual file and disputed moment. Map the phrase across source, separated lead, edits, backing, master, decoded delivery and reopened session. Listen for where the fault first appears. A released recording can establish that a bend was present. It cannot tell you which production decision caused it.
 
-For a buried lead, test competing instruments, vocal effects and mono cancellation separately. Compare the same sung passages at matched loudness and at low volume. Keep the smallest change that restores the words and the groove. Before changing engine code, reproduce a difference between corresponding signals. Add a regression check and audition the affected passage again when code changes are in scope. Record what changed and what remains uncertain.
+For a buried lead, test competing instruments, vocal effects and mono cancellation separately. Compare the same sung passages at matched loudness and at low volume. For a corrective edit, keep the smallest change that restores the words and the groove. For a creative brief, judge the new idea on its musical impact as well. Before changing engine code, reproduce a difference between corresponding signals. Add a regression check and audition the affected passage again when code changes are in scope. Record what changed and what remains uncertain.
 
 ## 3. Build around the performance
 
@@ -37,7 +43,7 @@ For a buried lead, test competing instruments, vocal effects and mono cancellati
 
 ## 4. Test the work before any critic hears it
 
-**Producer first.** Use the [local review tool](references/review-tool.md) for each file you intend to give a listener, including listening copies. Use `scan` for producer-only diagnostics without a listener or verdict. For a listening candidate, run `prepare`, investigate every warning, record your checks and run `ready`. Keep reviewer fields untouched. A failed or missing check means **HOLD**. Repair and rerender privately. Without scripts, apply the same checks manually against an immutable version and retain the evidence.
+**Producer first.** Use the [local review tool](references/review-tool.md) for each file you intend to give a listener, including listening copies. Use `scan` for producer-only diagnostics without a listener or verdict. For a listening candidate, run `prepare`. Include `--lesson` for each tutorial or user tip you applied. Record the actual evidence, edit, experiment and choice. Investigate every warning, record your checks and run `ready`. Keep reviewer fields untouched. A failed or missing check means **HOLD**. Repair and rerender privately. Without scripts, apply the same checks manually against an immutable version and retain the evidence.
 
 - Confirm the right take, source permissions, downbeats and intended entries. Check missing parts, repeated blocks, doubled attacks, unintended silence and the ending.
 - Compare the lead, backing and combined mix. Bypass each change in context, with sidechain sources active. Listen quietly and in mono. Decode the actual delivery file from start through tail. Check levels, dropouts, encoding damage and every reported moment.

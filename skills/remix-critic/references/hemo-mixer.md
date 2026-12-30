@@ -30,6 +30,10 @@ The connected `hemo_music_do` expects the array encoded as a string. Check `made
 
 Use **Music → Export → Audio → Tracks** at the same native rate, 32-bit float, identical tail and no dither. Leave both players active. Print one full-band pass with only the test insert bypassed (`fx.set` with its ID and `off:true`), then another with `off:false`. Compare the same channels. Preserve full leading silence. Do not normalize. Verify the source is unchanged, the competing channel dips when the source plays and recovers afterward. Check a separate unchanged phrase and the whole mix by ear.
 
+For an offline test, use [`hemo-band`](hemo.md) with a fresh `--buses` folder for each pass. Identify each track by name in `buses.json`. A `--stems` solo can lose the key. Compare the premaster lead prints and the rendered master level separately. An unchanged lead track can still move at the output when the master's automatic `lift` changes.
+
+If a [tutorial](tutorials.md) suggests a global dip, audition it on the strongest overlap and a quieter phrase. When the dip empties the gaps, try automating the threshold on shared attacks only. To test a more dramatic swell, print a bypass **with the same new fader moves** to isolate the compressor. Then compare the complete experiment against the original. Reopen the saved take and confirm the recovery before the next entrance.
+
 Optional, from the skill folder, using extracted PCM files with a common clock and an unused directory.
 
 ```sh

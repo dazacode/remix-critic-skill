@@ -128,6 +128,49 @@ class Hemo(unittest.TestCase):
         self.assertIn("vel", edits[0]["firstChanges"][0]["values"])
         self.assertEqual(self.saved.read_bytes(), original)
 
+    def test_lesson_branches_change_backing_timing_and_preserve_lead(self):
+        piece = self.seed()
+        source = self.saved.read_bytes()
+        direct = examples("tutorials")[0]
+        direct["piece"] = piece
+        risk = "r:1 [D3!75 A3!60]:.5 r:2.5"
+        self.assertIn(risk, guide("tutorials"))
+        prints, audio = [], []
+        for name, beat in (("base", 0), ("direct", .5), ("risk", 1)):
+            session = self.saved
+            if beat:
+                request = json.loads(json.dumps(direct))
+                if name == "risk":
+                    request["orders"][0]["text"] = risk
+                session = self.folder / (name + ".hemo.json")
+                result = self.edit(request, self.saved, "--test-copy", session)
+                changes = result["changedPatterns"]
+                self.assertEqual([p["name"] for p in changes], ["Bed"])
+                notes = [n["added"] for n in changes[0]["firstChanges"] if "added" in n]
+                self.assertEqual(sorted((n["key"], n["vel"], n["t"]) for n in notes),
+                                 [(50, .75, beat), (57, .60, beat)])
+            self.assertIn("104 bpm", self.invoke("inspect", session, piece)["text"])
+            buses = self.folder / (name + "-tracks")
+            wav = self.folder / (name + ".wav")
+            report = run(BAND, session, "--piece", piece, "--buses", buses, "--channels",
+                         "--out", wav, "--review", "general", "--strict")
+            self.assertEqual(report.returncode, 0, report.stderr)
+            guitar = next(channel for channel in json.loads(report.stdout)["channels"]
+                          if channel["name"] == "Guitar")
+            self.assertAlmostEqual(guitar["measure"]["onsets"][0], beat * 60 / 104, delta=.015)
+            lanes = json.loads((buses / "buses.json").read_text())["lanes"]
+            track = next(ln["file"] for ln in lanes if ln["name"] == "Lead")
+            prints.append(hashlib.sha256((buses / track).read_bytes()).hexdigest())
+            audio.append(wav)
+        self.assertEqual(len(set(prints)), 1)
+        self.assertEqual(self.saved.read_bytes(), source)
+        folder = self.folder / "blind"
+        comparison = run(sys.executable, SKILL / "scripts/review.py", "compare",
+                         audio[0], audio[1], folder, "--also", audio[2])
+        self.assertEqual(comparison.returncode, 0, comparison.stderr)
+        key = json.loads((folder / "private-key.json").read_text())
+        self.assertEqual(len({v["copy_sha256"] for v in key.values()}), 3)
+
     def test_refusals_clamps_and_existing_output_hold(self):
         piece = self.seed()
         original = self.saved.read_bytes()

@@ -271,17 +271,17 @@ def scan(args, measurements):
     scan = {"decoded": info, "bindings": bindings, "focus": args.focus}
     if args.hemo_listen:
         scan["hemo"], notes = hemo_export(args.hemo_listen, args.audio, info, args.loop)
-        warnings += notes
+        warnings.extend(f"Export — {note}" for note in notes)
     evidence = None
     if args.listen:
         evidence = json.loads(args.listen.read_text(encoding="utf-8"))
-        warnings.extend(project_notes(evidence, args.focus))
+        warnings.extend(f"Attached report — {note}" for note in project_notes(evidence, args.focus))
     if args.passage:
         scan["passage"], notes = passage_notes(args.passage, args.audio, info["seconds"])
         warnings.extend(notes)
     if args.hemo_band:
         scan["session"], notes = hemo_session(args.hemo_band, args.project, args.piece, evidence)
-        warnings.extend(notes)
+        warnings.extend(f"Saved project — {note}" for note in notes)
     full = scan.get("session", {}).get("seconds")
     if full is None and evidence is not None:
         full = evidence.get("review", {}).get("seconds")
@@ -299,6 +299,8 @@ def tasks(scan):
         fields.append("reopened_project")
     if "passage" in scan["bindings"]:
         fields.append("marked_passage")
+    for i, _ in enumerate(scan.get("lessons", []), 1):
+        fields.extend(f"lesson_{i}_{part}" for part in ("evidence", "application", "experiment", "decision"))
     return fields
 
 
@@ -317,8 +319,15 @@ def verify(data, args):
     require(data["candidate"] == seal(data), "The candidate changed. Prepare a fresh record")
     scan = data["scan"]
     require(sources(args) == scan["bindings"], "Re-supply the same project and report, or start over")
-    require(set(data["checks"]) == set(tasks(scan)) and all(map(label, data["checks"].values())),
-            "Finish the producer checks before sending audio")
+    require(isinstance(data["checks"], dict) and set(data["checks"]) == set(tasks(scan)),
+            "Producer fields changed. Use the prepared checklist")
+    for field in tasks(scan):
+        value = data["checks"][field]
+        require(label(value), f"Finish producer check {field} before sending audio")
+        if field.startswith("lesson_"):
+            require(value.strip().casefold().rstrip(".") not in
+                    {"", "-", "?", "tbd", "todo", "n/a", "pending", "unchecked"},
+                    f"Replace the placeholder in {field} with evidence before listening review")
     require(isinstance(data["dispositions"], list)
             and len(data["dispositions"]) == len(scan["warnings"])
             and all(map(label, data["dispositions"])), "Resolve each warning before listening review")

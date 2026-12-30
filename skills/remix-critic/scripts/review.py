@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare a local listening record, verify it, or level-match a blind pair."""
+"""Measure an export, prepare and verify a private review, or level-match blind alternatives."""
 
 import argparse
 import hashlib
@@ -10,6 +10,7 @@ import re
 import secrets
 import subprocess
 import sys
+import tempfile
 
 
 def require(condition, message):
@@ -104,7 +105,12 @@ def prepare(args):
     names = [name.strip() for name in args.critic]
     require(all(names) and len(set(names)) == len(names), "Use distinct reviewer IDs")
     require(label(args.take) and label(args.role), "Specify the take and deliverable")
+    lessons = [name.strip() for name in args.lesson or []]
+    require(all(lessons) and len({s.casefold() for s in lessons}) == len(lessons),
+            "Use distinct, specific lesson labels")
     fingerprint, measurements, scan = examine(args)
+    if lessons:
+        scan["lessons"] = lessons
     concerns = []
     for at, problem in args.concern or []:
         stamp = seconds(at)
@@ -194,26 +200,46 @@ def check(args):
 
 
 def compare(args):
-    pair = [args.first, args.second]
-    if secrets.randbelow(2):
-        pair.reverse()
-    levels = [measure(path) for path in pair]
+    paths = [args.first, args.second, *(args.also or [])]
+    require(len(paths) <= 26, "Compare at most 26 takes")
+    require(not args.directory.exists(), "Use a new listening directory")
+    secrets.SystemRandom().shuffle(paths)
+    originals = [digest(path) for path in paths]
+    levels = [measure(path) for path in paths]
     require(all(item["integrated_lufs"] is not None for item in levels),
             "Need measurable loudness. Use longer excerpts")
     target = min(item["integrated_lufs"] - max(0, item["true_peak_dbtp"] + 1)
                  for item in levels)
-    args.directory.mkdir()
     key = {}
-    for name, path, item in zip(("A", "B"), pair, levels):
-        gain = target - item["integrated_lufs"]
-        run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n",
-            *local_input(path), "-map", "0:a:0", "-map_metadata", "-1",
-            "-af", f"volume={gain:.5f}dB", "-c:a", "pcm_s24le",
-            str((args.directory / (name + ".wav")).resolve()))
-        key[name] = {"source": str(path.resolve()), "gain_db": round(gain, 5)}
-    (args.directory / "private-key.json").write_text(json.dumps(key, indent=2) + "\n",
-                                                      encoding="utf-8")
-    print("Audition only. Keep private-key.json private. Review the selected export separately.")
+    with tempfile.TemporaryDirectory(prefix=".compare-", dir=args.directory.parent) as scratch:
+        stage = Path(scratch)
+        for n, (path, item, source_sha) in enumerate(zip(paths, levels, originals)):
+            name = chr(ord("A") + n)
+            gain = target - item["integrated_lufs"]
+            dest = stage / (name + ".wav")
+            run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n",
+                *local_input(path), "-map", "0:a:0", "-map_metadata", "-1",
+                "-map_chapters", "-1", "-bitexact", "-af", f"volume={gain:.5f}dB",
+                "-c:a", "pcm_s24le", str(dest.resolve()))
+            matched = measure(dest)
+            require(matched["integrated_lufs"] is not None and matched["true_peak_dbtp"] < 0,
+                    "Check the listening copy's peak and loudness before comparing")
+            key[name] = {"source": str(path.resolve()), "source_sha256": source_sha,
+                         "copy_sha256": digest(dest), "gain_db": round(gain, 5),
+                         "copy_lufs": matched["integrated_lufs"],
+                         "copy_dbtp": matched["true_peak_dbtp"]}
+        # Absolute loudness gating can change after constant attenuation.
+        rendered = [entry["copy_lufs"] for entry in key.values()]
+        require(max(rendered)-min(rendered) <= .5,
+                "Listening copies differ by over 0.5 LU after matching. Check corresponding excerpts")
+        require(originals == [digest(p) for p in paths], "A source changed during comparison")
+        (stage / "private-key.json").write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
+        args.directory.mkdir(mode=0o700)
+        for file in stage.iterdir():
+            file.rename(args.directory / file.name)
+    if len({item["copy_sha256"] for item in key.values()}) != len(key):
+        print("Check the edits. Some listening copies are identical after matching.")
+    print(f"{len(paths)} listening copies only. Keep private-key.json private. Review the selected export separately.")
 
 
 def main():
@@ -239,6 +265,8 @@ def main():
             command.add_argument("--expect", type=seconds, help="intended decoded length within 50 ms")
         if name == "prepare":
             command.add_argument("--critic", action="append", required=True)
+            command.add_argument("--lesson", action="append", metavar="SOURCE",
+                                 help="tutorial or user tip applied to this take, repeat for each source")
             command.add_argument("--concern", action="append", nargs=2, metavar=("TIME", "ISSUE"),
                                  help="record a listener concern on this export's clock, repeat as needed")
         command.set_defaults(function=function)
@@ -246,6 +274,8 @@ def main():
     command.add_argument("first", type=Path)
     command.add_argument("second", type=Path)
     command.add_argument("directory", type=Path)
+    command.add_argument("--also", action="append", type=Path, metavar="TAKE",
+                         help="add a bolder experiment or another alternate to the blind pair")
     command.set_defaults(function=compare)
     args = parser.parse_args()
     try:

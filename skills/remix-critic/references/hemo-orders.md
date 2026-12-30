@@ -40,7 +40,7 @@ Use the exact style key from `catalog.styleSource`. Similar genre names can reso
 
 - Song positions count beats from 0. `"bar 1"` starts the first bar. Consult tempo and metre maps before translating seconds. Within a pattern, time is relative to its beginning. For recording offsets check the corresponding source seconds.
 - `C4:1 r:.5 [C4 E4 G4]:.5` means a one-beat note, a half-beat rest and a half-beat chord. Durations continue until changed. Fractions such as `1/3` work. A bar line `|` checks the count. `&` restarts time for another voice.
-- Note text accepts `!90` velocity percent, `^2` semitone bend, `@-8` millisecond offset, `?50` chance, `*3` strokes, `>-20` pan, `+14` cents and `%` mute. A leading `~` glides from the previous note. Numeric `note.set.vel` uses 0 to 1.
+- Note text accepts `!90` velocity percent, `^2` semitone bend, `@-8` millisecond offset, `?50` chance, `*3` strokes, `>-20` pan, `+14` cents and `%` mute. A leading `~` glides from the previous note. Numeric `note.set.vel` uses 0 to 1. For a chord, put each velocity inside the brackets and the shared duration after them. For example, `[D3!75 A3!60]:.5` plays a half-beat pair with the upper note softer.
 - For a kit use one row per drum name or mapped key. A sixteenth is the default step. `X` is full, `x` is 80%, `o` a ghost, digits are tenths and `.` rests. Verify which pitch actually plays the pad.
 
 ```json

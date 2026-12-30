@@ -1,5 +1,7 @@
 # Production notes
 
+When the user shares a tip or demonstration, [study and apply it](tutorials.md) in the relevant passage. Test its intended effect on the work before carrying it across the arrangement.
+
 ## Find the pocket
 
 Count through a pickup to the first stable bar. Mark downbeats near the start, middle and end. A fixed offset suggests a cue error. Increasing error suggests tempo drift. Different errors on repeated phrases call for local anchors. Compare half-time and double-time readings before stretching. Keep the natural emphasis of fast lines. Test a new backing tempo before forcing the voice onto a grid.

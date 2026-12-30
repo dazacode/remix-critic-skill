@@ -1,4 +1,4 @@
 interface:
   display_name: "Remix Critic"
-  short_description: "Use Hemo, test a mix and get independent listening review"
-  default_prompt: "Use $remix-critic to revise my mix, verify the audio and session privately, then have an independent listener review the exact export."
+  short_description: "Adapt music tutorials, experiment and verify the mix"
+  default_prompt: "Use $remix-critic to work on my track. Apply any technique I shared, explore a bolder take within my brief and check the result before independent listening."

@@ -318,11 +318,114 @@ class ReviewTest(unittest.TestCase):
         self.record.write_text(json.dumps(data))
         self.cli("ready", *self.options, ok=False)
 
+    def test_export_and_project_advisories_identify_their_origin(self):
+        export = self.root / "test-export"
+        band = self.root / "test-band"
+        project = self.root / "test-project"
+        report = self.root / "test-report"
+        project.write_text("fixture")
+        review = {"version": 1, "profile": "general", "seconds": 2, "scope": "Rendered stereo audio",
+                  "status": "check", "issues": [{"code": "splice", "level": "check", "at": 1.1}]}
+        session = {"piece": 5, "missing": [], "whole": {"lufs": -18},
+                   "channels": [{"id": 1, "measure": {"lufs": -18}}],
+                   "arrangement": {"active_channels": 1, "truncated": False},
+                   "review": {**review, "scope": "Arrangement and rendered stereo audio"}}
+        report.write_text(json.dumps(session))
+        for exe, output in ((export, {"review": review}), (band, session)):
+            exe.write_text("#!/usr/bin/env python3\n" + f"print({json.dumps(output)!r})\n")
+            exe.chmod(0o755)
+        data = self.prepare("--hemo-listen", export, "--hemo-band", band, "--piece", "5",
+                            "--project", project, "--listen", report)
+        warnings = data["scan"]["warnings"]
+        self.assertEqual([note.split(" — ")[0] for note in warnings],
+                         ["Export", "Attached report", "Saved project"])
+        self.assertTrue(all("splice" in note for note in warnings))
+        self.notes(data)
+        data["dispositions"].pop()
+        self.record.write_text(json.dumps(data))
+        self.cli("ready", *self.options, "--project", project, "--listen", report, ok=False)
+
     def test_cloned_levels_but_changed_bytes_hold(self):
         data = self.prepare()
         self.notes(data)
         self.audio.write_bytes(self.audio.read_bytes() + b"trailing")
         self.cli("ready", *self.options, ok=False)
+
+    def test_lesson_labels_and_missing_experiment_block_review(self):
+        for labels in ([" "], ["one", " one "], ["Tip", "tip"]):
+            extra = [arg for name in labels for arg in ("--lesson", name)]
+            self.cli("prepare", *self.options, "--critic", "one", *extra, ok=False)
+            self.assertFalse(self.record.exists())
+        labels = ["Screen demo 04:12", "User tip about timing"]
+        data = self.prepare("--lesson", labels[0], "--lesson", labels[1])
+        self.assertEqual(data["scan"]["lessons"], labels)
+        fields = {f"lesson_{i}_{key}" for i in (1, 2)
+                  for key in ("evidence", "application", "experiment", "decision")}
+        self.assertEqual({k for k in data["checks"] if k.startswith("lesson_")}, fields)
+        self.assertTrue(all(data["checks"][k] == "" for k in fields))
+        self.notes(data)
+        for field in sorted(fields):
+            edited = {**data, "checks": {**data["checks"], field: "\t"}}
+            self.record.write_text(json.dumps(edited))
+            self.cli("ready", *self.options, ok=False)
+            self.assertIsNone(json.loads(self.record.read_text())["ready"])
+        edited = {**data, "checks": {**data["checks"], "lesson_2_experiment": "TBD..."}}
+        self.record.write_text(json.dumps(edited))
+        self.cli("ready", *self.options, ok=False)
+        self.record.write_text(json.dumps(data))
+        self.assertIn("READY FOR LISTENING", self.cli("ready", *self.options))
+        self.cli("check", *self.options, ok=False)
+        self.assertEqual(data["reviews"], json.loads(self.record.read_text())["reviews"])
+
+    def test_lesson_source_and_decision_are_pinned(self):
+        data = self.fixture("--lesson", "User tip on the return")
+        self.assertIn("PASS", self.cli("check", *self.options))
+        for changed in ({"scan": {**data["scan"], "lessons": ["Another source"]}},
+                        {"checks": {**data["checks"], "lesson_1_decision": "Reverted"}},
+                        {"scan": {k: v for k, v in data["scan"].items() if k != "lessons"},
+                         "checks": {k: v for k, v in data["checks"].items()
+                                    if not k.startswith("lesson_")}}):
+            self.record.write_text(json.dumps({**data, **changed}))
+            self.cli("check", *self.options, ok=False)
+
+    def test_blind_trio_preserves_sources_and_matches_level(self):
+        direct = self.root / "direct.wav"
+        risk = self.root / "risk.wav"
+        self.signal(direct, .55)
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                        "sine=frequency=660:duration=2", "-metadata", "title=Treatment name",
+                        "-af", "volume=.2", str(risk)], check=True)
+        folder = self.root / "trio"
+        sources = {str(p.resolve()): hashlib.sha256(p.read_bytes()).hexdigest()
+                   for p in (self.audio, direct, risk)}
+        self.cli("compare", self.audio, direct, folder, "--also", risk)
+        self.cli("compare", self.audio, direct, folder, "--also", risk, ok=False)
+        key = json.loads((folder / "private-key.json").read_text())
+        self.assertEqual(set(key), set("ABC"))
+        self.assertEqual({item["source"]: item["source_sha256"] for item in key.values()}, sources)
+        levels = []
+        for tag, details in key.items():
+            listening = folder / (tag + ".wav")
+            self.assertNotIn(b"Treatment name", listening.read_bytes())
+            self.assertEqual(hashlib.sha256(listening.read_bytes()).hexdigest(), details["copy_sha256"])
+            self.assertLessEqual(details["gain_db"], 0)
+            self.assertEqual(hashlib.sha256(Path(details["source"]).read_bytes()).hexdigest(),
+                             details["source_sha256"])
+            measurements = json.loads(self.cli("scan", listening))["measurements"]
+            self.assertLess(measurements["true_peak_dbtp"], 0)
+            self.assertEqual(measurements["integrated_lufs"], details["copy_lufs"])
+            self.assertEqual(measurements["true_peak_dbtp"], details["copy_dbtp"])
+            levels.append(measurements["integrated_lufs"])
+        self.assertLess(max(levels)-min(levels), .2)
+
+    def test_duplicate_take_warning_and_failed_comparison_cleanup(self):
+        folder = self.root / "copies"
+        self.cli("compare", self.audio, self.audio, folder, "--also", self.root / "absent.wav", ok=False)
+        self.assertFalse(folder.exists())
+        self.cli("compare", self.audio, self.audio, folder, *(["--also", self.audio]*25), ok=False)
+        self.assertFalse(folder.exists())
+        out = self.cli("compare", self.audio, self.audio, folder)
+        self.assertIn("identical", out)
 
     def test_blind_pair_has_matching_loudness(self):
         other = self.root / "quiet.wav"

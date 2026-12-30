@@ -4,11 +4,11 @@ Use a fresh listener who did not produce the take. This can be another audio-cap
 
 ## Before requesting a listen
 
-Require [producer readiness](review-tool.md) for the exact listening files first. Keep a local record for each, including both sides of a comparison. Verify each hash or immutable version against that record. Stop if any file is on HOLD, an edit is untested or the producer has filled in a verdict. Send only the approved listening inputs and neutral brief through an authorized channel. Never forward session logs, local paths, the private key or a suggested answer.
+Require [producer readiness](review-tool.md) for the exact listening files first. Keep a local record for each, including all versions in a comparison. Verify each hash or immutable version against that record. Stop if any file is on HOLD, an edit is untested or the producer has filled in a verdict. Send only the approved listening inputs and neutral brief through an authorized channel. Never forward session logs, local paths, the private key or a suggested answer.
 
 ## Give the listener a fair test
 
-Send a neutral brief with the intended feeling, constraints, allowed source roles and exact candidate identifier. Supply audio via an authorized channel. Leave out production effort, file rankings, scores and previous verdicts. Keep a private key for unlabeled A/B takes. Match playback loudness by turning the louder one down. Compare corresponding phrases and swap playback order. A winner can still need revision.
+Send a neutral brief with the intended feeling, constraints, allowed source roles and exact candidate identifier. Supply audio via an authorized channel. Leave out production effort, file rankings, scores and previous verdicts. Keep the mapping for unlabeled takes private. Match playback loudness by turning louder copies down. Compare corresponding phrases and swap playback order. A winner can still need revision.
 
 Start with a continuous listen, in order, including the tail. If the interface limits duration, use overlapping lossless segments covering the whole file, retain absolute time offsets and replay joins in context. Record coverage. Missing audio, unsupported playback, a transcript alone or highlights alone mean HOLD. Then replay the riskiest moments. Use solo parts to diagnose what the mix obscures.
 
@@ -22,7 +22,13 @@ For an ambitious production, split the questions among additional listeners if a
 >
 > Can you follow the pickup and the ends of words? Are the chops intentional, or do you hear repeated consonants, thin stretched vowels or spill? Does the backing carry interest alone if supplied? Does the bass survive mono? Does the last return give you a reason to keep listening? Flag any check you could not perform.
 >
-> Would you replay this for the stated use? Choose PASS only if yes and you have heard the whole candidate with no blocking defect. Choose REVISE for a specific audible problem and propose the smallest useful test. Choose HOLD for missing evidence. Be frank. You may reject both versions.
+> Would you replay this for the stated use? Choose PASS only if yes and you have heard the whole candidate with no blocking defect. Choose REVISE for a specific audible problem and propose the smallest useful test. Choose HOLD for missing evidence. Be frank. You may reject every version.
+
+## Test a creative risk without leading the answer
+
+Keep the tutorial, lesson notes, treatment labels and intended winner private. Ask for the first impression and replay decision before explaining the idea. For matched alternatives rotate playback order. Ask which version creates a moment to remember, where it gets in the way and what the listener would miss if it disappeared. Allow the original, a bolder take or none of them to win. An unusual sound can fulfill the brief. Check whether it costs the user something they protected.
+
+After that response ask a neutral question about the intended effect, such as “What happens to the last word and the space before the drums return?” Compare the untouched passage for side effects. A reviewer choosing a sketch still needs to hear the exact final render independently.
 
 ## Return to listener feedback
 

@@ -25,7 +25,8 @@ class PackageTest(unittest.TestCase):
             for code in re.findall(r"```json\n([\s\S]*?)\n```", guide):
                 json.loads(code)
             for requirement in ("READY FOR LISTENING", "hemo_music_do", "verify-library",
-                                "--sidechain", "--focus", "Hemo instruments, effects and sidechains"):
+                                "--sidechain", "--focus", "Hemo instruments, effects and sidechains",
+                                "Learn a technique", "scripts/study.py", "--also", "--lesson"):
                 self.assertIn(requirement, guide)
             headings = {re.sub(r"[^a-z0-9 ]", "", name.lower()).replace(" ", "-")
                         for name in re.findall(r"^# (.+)$", guide, re.M)}
@@ -43,6 +44,11 @@ class PackageTest(unittest.TestCase):
             if shutil.which("node"):
                 subprocess.run(["node", Path(folder) / "remix-critic/scripts/hemo.mjs", "--help"],
                                check=True, capture_output=True)
-            for script in ("passage", "review"):
+            for script in ("passage", "review", "study"):
                 subprocess.run([sys.executable, Path(folder) / f"remix-critic/scripts/{script}.py", "--help"],
                                check=True, capture_output=True)
+            lesson = Path(folder) / "lesson.txt"
+            lesson.write_text("0:08 Listen through the return.\n", encoding="utf-8")
+            found = subprocess.run([sys.executable, Path(folder) / "remix-critic/scripts/study.py",
+                                    lesson, "--find", "return"], check=True, capture_output=True)
+            self.assertEqual(json.loads(found.stdout)["entries"][0]["start"], 8)
